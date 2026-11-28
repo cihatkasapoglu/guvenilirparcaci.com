@@ -1,0 +1,132 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
+const API = process.env.SUPABASE_URL || "https://ugqsazhpfnqiqonhvkcb.supabase.co";
+const KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ";
+const SITE = "https://guvenilirparcaci.com";
+const OUT = path.join(process.cwd(), "ilan");
+
+function slugify(v) {
+  return String(v || "").toLocaleLowerCase("tr-TR").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/ğ/g, "g")
+    .replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100).replace(/-+$/g, "") || "yedek-parca-ilani";
+}
+function esc(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function publicImage(key) {
+  if (!key || !(key.startsWith("firms/") || key.startsWith("listings/"))) return "";
+  return API + "/storage/v1/object/public/site-images/" + key.split("/").map(encodeURIComponent).join("/");
+}
+function money(value, type) {
+  if (type === "ask" || value == null || value === "") return "Fiyat sorunuz";
+  return new Intl.NumberFormat("tr-TR", {style:"currency",currency:"TRY",maximumFractionDigits:2}).format(Number(value));
+}
+function waNumber(value) {
+  let n = String(value || "").replace(/\D/g, "");
+  if (n.startsWith("90")) return n;
+  if (n.startsWith("0")) return "9" + n;
+  if (n.length === 10) return "90" + n;
+  return n;
+}
+async function table(name, params) {
+  const all = [];
+  for (let offset = 0; ; offset += 1000) {
+    const u = new URL(API + "/rest/v1/" + name);
+    Object.entries(params).forEach(([k,v]) => u.searchParams.set(k,v));
+    const res = await fetch(u, {headers:{apikey:KEY,Authorization:"Bearer "+KEY,Range:offset+"-"+(offset+999),"Range-Unit":"items"}});
+    if (!res.ok) throw new Error(name+" HTTP "+res.status+": "+(await res.text()).slice(0,400));
+    const batch = await res.json();
+    all.push(...batch);
+    if (batch.length < 1000) break;
+  }
+  return all;
+}
+function makePage(l, firm, category, photos, compat) {
+  const slug = slugify(l.title) + "-" + l.listing_number;
+  const canonical = SITE + "/ilan/" + slug + "/";
+  const title = String(l.title || "Yedek parça ilanı");
+  const description = String(l.description || title).replace(/\s+/g," ").trim().slice(0,155);
+  const urls = photos.map(x => publicImage(x.r2_object_key)).filter(Boolean);
+  const cover = urls[0] || "";
+  const part = l.part_type === "new" ? "Sıfır Parça" : "Oto Çıkma Parça";
+  const price = money(l.price_try,l.price_type);
+  const phone = String((firm && firm.phone) || "").replace(/\D/g,"");
+  const wa = waNumber((firm && firm.whatsapp) || (firm && firm.phone));
+  const place = [l.province,l.district].filter(Boolean).join(" / ");
+  const compatible = compat.length ? compat.map(x => ((x.brand || "")+" "+(x.model || "")).trim()+
+    ((x.year_from || x.year_to) ? " ("+[x.year_from,x.year_to].filter(Boolean).join(" - ")+")" : "")).join(", ") : "Belirtilmemiş";
+  const schema = {"@context":"https://schema.org","@type":"Product",name:title,description:String(l.description||"").slice(0,5000),
+    category:(category && category.name)||"Oto yedek parça",sku:String(l.listing_number),url:canonical,image:urls,
+    itemCondition:l.part_type==="new"?"https://schema.org/NewCondition":"https://schema.org/UsedCondition",
+    seller:{"@type":"AutoPartsStore",name:(firm&&firm.name)||"Güvenilir Parçacı",
+      address:{"@type":"PostalAddress",streetAddress:(firm&&firm.address)||"",addressLocality:(firm&&firm.district)||l.district||"",
+      addressRegion:(firm&&firm.province)||l.province||"",addressCountry:"TR"}}};
+  if (l.price_type!=="ask" && l.price_try!=null) schema.offers={"@type":"Offer",priceCurrency:"TRY",price:String(l.price_try),url:canonical,availability:"https://schema.org/InStock"};
+  const gallery = cover
+    ? '<img id="cover" class="hero" src="'+esc(cover)+'" alt="'+esc(title)+'" fetchpriority="high">'+
+      (urls.length>1?'<div class="thumbs">'+urls.map((u,i)=>'<button class="thumb'+(i===0?' active':'')+'" type="button" data-image="'+esc(u)+'" aria-label="Ürün fotoğrafı '+(i+1)+'"><img src="'+esc(u)+'" alt="'+esc(title)+' fotoğraf '+(i+1)+'" loading="lazy"></button>').join("")+'</div>':"")
+    : '<div class="hero no-photo">Fotoğraf bulunmuyor</div>';
+  const specs = [["Kategori",(category&&category.name)||"Belirtilmemiş"],["Parça türü",part],["Motor kodu",l.engine_code||"Belirtilmemiş"],
+    ["Yakıt",l.fuel_type||"Belirtilmemiş"],["OEM numarası",l.oem_number||"Belirtilmemiş"],["Konum",place||"Belirtilmemiş"],["İlan numarası",l.listing_number]];
+  const specHtml = specs.map(x=>'<div><b>'+esc(x[0])+'</b>'+esc(x[1])+'</div>').join("");
+  const contact = (phone?'<a class="btn" href="tel:'+esc(phone)+'">Telefonla ara</a>':"")+
+    (wa?'<a class="btn whatsapp" href="https://wa.me/'+esc(wa)+'" target="_blank" rel="noopener noreferrer">WhatsApp ile iletişim</a>':"");
+  const descHtml = esc(l.description||"Açıklama eklenmemiş.").replace(/\r\n?/g,"\n").replace(/\n/g,"<br>");
+  const published = l.published_at ? new Date(l.published_at).toLocaleDateString("tr-TR") : "";
+  const schemaText = JSON.stringify(schema).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026");
+  const css = '*{box-sizing:border-box}html,body{margin:0;background:#f4f6f9;color:#172033;font-family:Arial,Helvetica,sans-serif}a{color:inherit}.topbar{background:#172033;color:#fff;padding:9px 18px;font-size:13px}.topbar-inner{max-width:1240px;margin:auto;display:flex;justify-content:space-between;gap:12px;align-items:center}.topbar a{color:#fff;text-decoration:none;font-weight:700}.header{max-width:1240px;margin:auto;min-height:58px;padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand img{display:block;width:220px;height:40px;object-fit:contain;object-position:left center}.nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.nav a{text-decoration:none;font-size:13px;font-weight:700}.nav .login{background:#344054;color:#fff;padding:9px 12px;border-radius:9px}.nav .seller{background:#b42318;color:#fff;padding:9px 12px;border-radius:9px}.wrap{max-width:1100px;margin:auto;padding:18px 22px}.crumb{font-size:13px;color:#667085;margin:0 0 14px}.crumb a{color:#667085;text-decoration:none}.layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(300px,1fr) minmax(250px,.78fr);gap:16px;align-items:start}.card{min-width:0;background:#fff;border:1px solid #e3e8ef;border-radius:14px;padding:18px;margin-bottom:16px}.hero{width:100%;height:390px;object-fit:contain;background:#f3f5f8;border-radius:10px}.no-photo{display:grid;place-items:center;color:#98a2b3}.thumbs{display:flex;gap:8px;overflow:auto;margin-top:10px}.thumb{padding:0;border:2px solid transparent;border-radius:8px;background:#fff;cursor:pointer}.thumb.active{border-color:#b42318}.thumb img{display:block;width:80px;height:70px;object-fit:cover;border-radius:6px}.small{font-size:13px;line-height:1.7;color:#667085}.layout h1{font-size:24px;line-height:1.3;margin:10px 0}.price{font-size:26px;font-weight:800;color:#b42318;margin:14px 0}.spec{display:grid;grid-template-columns:1fr 1fr;gap:10px}.spec div{background:#f7f8fa;border-radius:8px;padding:10px;font-size:14px}.spec b{display:block;font-size:12px;color:#667085;margin-bottom:4px}.firmname{font-size:18px;font-weight:800}.btn{display:block;text-align:center;text-decoration:none;padding:13px;border-radius:9px;background:#b42318;color:#fff;font-weight:800;margin-top:10px}.whatsapp{background:#087443}.desc{line-height:1.75;overflow-wrap:anywhere}.footer{max-width:1100px;margin:28px auto 0;padding:20px 22px;border-top:1px solid #e4e7ec;color:#667085;font-size:13px}.footer a{color:#667085;text-decoration:none;margin-right:14px}@media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr) minmax(280px,.9fr)}.layout>section:first-child{grid-column:1;grid-row:1}.layout>section:nth-child(2){grid-column:2;grid-row:1/span 2}.layout>section:nth-child(3){grid-column:1;grid-row:2}}@media(max-width:760px){.header{padding:8px 14px;min-height:44px}.brand img{width:132px;height:25px}.nav{gap:6px}.nav a:not(.login):not(.seller){display:none}.nav .login,.nav .seller{font-size:11px;padding:7px 8px}.topbar-inner{font-size:11px;flex-wrap:wrap;justify-content:center}.topbar-tag{width:100%;text-align:center}.wrap{padding:12px}.layout{grid-template-columns:1fr;gap:12px}.layout>section:first-child,.layout>section:nth-child(2),.layout>section:nth-child(3){grid-column:1;grid-row:auto}.hero{height:270px}.layout h1{font-size:21px}.spec{gap:7px}.card{padding:14px}.footer{padding:18px 14px}}';
+  return '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<meta name="theme-color" content="#f4f6f9"><meta name="robots" content="index,follow"><title>'+esc(title)+' | Güvenilir Parçacı</title>'+
+    '<meta name="description" content="'+esc(description)+'"><link rel="canonical" href="'+esc(canonical)+'">'+
+    '<meta property="og:site_name" content="Güvenilir Parçacı"><meta property="og:type" content="product"><meta property="og:title" content="'+esc(title)+' | Güvenilir Parçacı">'+
+    '<meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(cover?'<meta property="og:image" content="'+esc(cover)+'">':"")+
+    '<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">'+schemaText+'</script><style>'+css+'</style></head><body>'+
+    '<div class="topbar"><div class="topbar-inner"><a href="https://wa.me/908505102110">WhatsApp Destek Hattı&nbsp; 0850 510 21 10</a><span class="topbar-tag">Türkiye’nin Güvenilir Parçacıları</span><span>Instagram · Facebook</span></div></div>'+
+    '<header class="header"><a class="brand" href="/" aria-label="Güvenilir Parçacı ana sayfa"><img src="/guvenilir-parcaci.jpg" alt="Güvenilir Parçacı"></a><nav class="nav"><a href="/marketplace/">İlanlar</a><a href="/marketplace/kategoriler.html">Kategoriler</a><a href="/marketplace/markalar.html">Markalar</a><a class="login" href="/uye-giris.html">Üye Girişi</a><a class="seller" href="/seller-panel/">Firma Girişi</a></nav></header>'+
+    '<main class="wrap"><p class="crumb"><a href="/">Ana sayfa</a> / <a href="/marketplace/">İlanlar</a> / '+esc((category&&category.name)||"Yedek parça")+'</p><div class="layout">'+
+    '<section class="card">'+gallery+'</section><section class="card"><span class="small">'+esc(part)+'</span><h1>'+esc(title)+'</h1><div class="price">'+esc(price)+'</div><div class="spec">'+specHtml+'</div>'+
+    '<div class="small" style="margin-top:14px"><b>Araç uyumluluğu</b><br>'+esc(compatible)+'</div><p class="small">İlan numarası: <strong>'+esc(l.listing_number)+'</strong>'+(published?' · İlan tarihi: '+esc(published):"")+'</p></section>'+
+    '<section class="card"><div class="firmname">'+esc((firm&&firm.name)||"Satıcı firması")+'</div><p class="small">'+esc([(firm&&firm.province)||l.province,(firm&&firm.district)||l.district].filter(Boolean).join(" / "))+'<br>'+esc((firm&&firm.address)||"")+'</p><p class="small">'+esc((firm&&firm.description)||"")+'</p>'+contact+'</section></div>'+
+    '<section class="card"><h2>İlan açıklaması</h2><div class="desc">'+descHtml+'</div></section><section class="card"><h2>İlan hakkında</h2><p class="small">Bu ilan GüvenilirParçacı üzerinden yayınlanmaktadır. Ürün fiyatı, stok durumu ve araç uyumluluğunu satıcı firma ile iletişime geçerek teyit edebilirsiniz.</p><a class="btn" href="/marketplace/ilan.html?listing_number='+encodeURIComponent(l.listing_number)+'">İlanın tüm işlemlerini görüntüle</a></section></main>'+
+    '<footer class="footer">© '+new Date().getFullYear()+' Güvenilir Parçacı<br><br><a href="/hakkimizda.html">Hakkımızda</a><a href="/iletisim.html">İletişim</a><a href="/uyelik-sozlesmesi.html">Üyelik Sözleşmesi</a><a href="/kvkk.html">KVKK</a><a href="/gizlilik.html">Gizlilik</a></footer>'+
+    '<script>document.querySelector(".thumbs")?.addEventListener("click",e=>{const b=e.target.closest(".thumb");if(!b)return;const img=document.getElementById("cover");if(img)img.src=b.dataset.image;document.querySelectorAll(".thumb").forEach(x=>x.classList.toggle("active",x===b));});</script></body></html>';
+}
+
+const now = new Date().toISOString();
+const [listings,images,compatRows,firms,categories,models,brands] = await Promise.all([
+  table("listings",{select:"id,listing_number,title,description,price_try,price_type,part_type,province,district,engine_code,fuel_type,oem_number,category_id,firm_id,published_at,expires_at,updated_at",status:"eq.published",expires_at:"gt."+now,order:"published_at.desc"}),
+  table("listing_images",{select:"listing_id,r2_object_key,display_order,is_cover",order:"display_order.asc"}),
+  table("listing_vehicle_compatibilities",{select:"listing_id,vehicle_model_id,year_from,year_to"}),
+  table("public_firm_directory",{select:"id,name,phone,whatsapp,province,district,address,description"}),
+  table("categories",{select:"id,name"}),
+  table("vehicle_models",{select:"id,name,brand_id"}),
+  table("vehicle_brands",{select:"id,name"})
+]);
+const firmMap=new Map(firms.map(x=>[String(x.id),x]));
+const categoryMap=new Map(categories.map(x=>[String(x.id),x]));
+const brandMap=new Map(brands.map(x=>[String(x.id),x.name]));
+const modelMap=new Map(models.map(x=>[String(x.id),x]));
+const imageMap=new Map();
+for(const x of images){if(!x.r2_object_key||x.r2_object_key.startsWith("drafts/"))continue;const id=String(x.listing_id);if(!imageMap.has(id))imageMap.set(id,[]);imageMap.get(id).push(x);}
+const compatMap=new Map();
+for(const x of compatRows){const id=String(x.listing_id);const model=modelMap.get(String(x.vehicle_model_id));if(!compatMap.has(id))compatMap.set(id,[]);compatMap.get(id).push({...x,model:model?.name||"",brand:model?brandMap.get(String(model.brand_id))||"":""});}
+await fs.mkdir(OUT,{recursive:true});
+for(const item of await fs.readdir(OUT,{withFileTypes:true})){if(item.isDirectory()&&/-\d{7}$/.test(item.name))await fs.rm(path.join(OUT,item.name),{recursive:true,force:true});}
+const sitemapPath=path.join(process.cwd(),"sitemap.xml");
+const oldSitemap=await fs.readFile(sitemapPath,"utf8");
+const staticBlocks=[...oldSitemap.matchAll(/<url>[\s\S]*?<\/url>/g)].map(x=>x[0]).filter(x=>!/<loc>https:\/\/guvenilirparcaci\.com\/ilan\//.test(x));
+const dynamicBlocks=[];
+for(const l of listings){
+  if(!l.listing_number||!l.title)continue;
+  const slug=slugify(l.title)+"-"+l.listing_number;
+  const folder=path.join(OUT,slug);
+  await fs.mkdir(folder,{recursive:true});
+  await fs.writeFile(path.join(folder,"index.html"),makePage(l,firmMap.get(String(l.firm_id)),categoryMap.get(String(l.category_id)),(imageMap.get(String(l.id))||[]).sort((a,b)=>(a.display_order||0)-(b.display_order||0)),compatMap.get(String(l.id))||[]),"utf8");
+  const modified=l.updated_at||l.published_at;
+  dynamicBlocks.push("<url><loc>"+SITE+"/ilan/"+slug+"/</loc>"+(modified?"<lastmod>"+new Date(modified).toISOString().slice(0,10)+"</lastmod>":"")+"<changefreq>daily</changefreq><priority>0.8</priority></url>");
+}
+const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  '+[...staticBlocks,...dynamicBlocks].join("\n  ")+'\n</urlset>\n';
+await fs.writeFile(sitemapPath,sitemap,"utf8");
+console.log("SEO ilan sayfaları üretildi: "+dynamicBlocks.length);
