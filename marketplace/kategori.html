@@ -70,7 +70,7 @@ import{createClient}from"https://esm.sh/@supabase/supabase-js@2";
 const sb=createClient("https://ugqsazhpfnqiqonhvkcb.supabase.co","sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ"),$=id=>document.getElementById(id),slug=new URLSearchParams(location.search).get("slug");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=v=>v==null?"Fiyat sorunuz":new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(v);
-const listingHref=x=>"/ilan/?listing_number="+encodeURIComponent(x.listing_number);
+const listingHref=x=>"/ilan/"+String(x.title??"ilan").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+encodeURIComponent(x.listing_number);
 const imageUrl=k=>k?sb.storage.from("site-images").getPublicUrl(k).data.publicUrl:"";
 const pageSize=18;let categoryId=null,page=0,total=0,selectedSub=new URLSearchParams(location.search).get("sub")||"",subcategories=[],brands=[],selectedBrandId=new URLSearchParams(location.search).get("brand")||"",selectedModelId=new URLSearchParams(location.search).get("model")||"",selectedBrand=null,vehicleModels=[];
 function renderSubcategories(){
