@@ -1,0 +1,51 @@
+name: Generate SEO listing pages
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "ilan/**"
+      - "sitemap.xml"
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seo-listing-pages
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Yayındaki ilanların SEO sayfalarını oluştur
+        env:
+          SUPABASE_URL: https://ugqsazhpfnqiqonhvkcb.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ
+        run: node scripts/generate-seo-listings.mjs
+
+      - name: Oluşan sayfaları ve sitemap'i yayınla
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ilan sitemap.xml
+          if git diff --cached --quiet; then
+            echo "SEO sayfalarında değişiklik yok."
+          else
+            git commit -m "Otomatik SEO ilan sayfalarını güncelle"
+            git push origin HEAD:main
+          fi
