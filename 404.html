@@ -1,38 +1,18 @@
 <!doctype html>
-<html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Sayfa yönlendiriliyor | Güvenilir Parçacı</title>
-<style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f6f8;color:#172033;font:16px Arial,sans-serif}
-main{max-width:520px;margin:24px;padding:28px;background:#fff;border:1px solid #e4e7ec;border-radius:14px;text-align:center}
-a{color:#b42318}
-</style>
-</head>
-<body>
-<main>
-<h1>İlan açılıyor…</h1>
-<p>Biraz bekleyin, ilan sayfasına yönlendiriliyorsunuz.</p>
-<p><a href="/">Ana sayfaya dön</a></p>
-</main>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>İlan yükleniyor | Güvenilir Parçacı</title></head>
+<body><p style="font:16px Arial,sans-serif;padding:24px">İlan yükleniyor…</p>
 <script>
 (function(){
-  var path=decodeURIComponent(location.pathname);
-  var seo=path.match(/^\/ilan\/(?:.*-)?(\d{7})\/?$/);
+  var path;
+  try { path=decodeURIComponent(location.pathname); } catch(e) { path=location.pathname; }
+  var seo=path.match(/^\\/ilan\\/(?:.*-)?(\\d{7})\\/?$/);
   if(seo){
-    location.replace("/marketplace/ilan.html?listing_number="+seo[1]);
+    fetch("/ilan/index.html").then(function(r){if(!r.ok)throw new Error("load");return r.text();}).then(function(html){document.open();document.write(html);document.close();}).catch(function(){document.body.innerHTML='<p style="font:16px Arial,sans-serif;padding:24px">İlan şu anda açılamıyor. <a href="/">Ana sayfaya dön</a></p>';});
     return;
   }
-  var legacy=path.match(/^\/ilan\/([a-f0-9-]{36})\/[^/]+\/?$/i);
-  if(legacy){
-    location.replace("/marketplace/ilan.html?id="+encodeURIComponent(legacy[1]));
-    return;
-  }
-  document.querySelector("h1").textContent="Sayfa bulunamadı";
-  document.querySelector("main p").textContent="Aradığınız sayfa bulunamadı veya adres değişmiş olabilir.";
+  var legacy=path.match(/^\\/ilan\\/([a-f0-9-]{36})\\/[^/]+\\/?$/i);
+  if(legacy){location.replace("/marketplace/ilan.html?id="+encodeURIComponent(legacy[1]));return;}
+  document.title="Sayfa bulunamadı | Güvenilir Parçacı";
+  document.body.innerHTML='<main style="font:16px Arial,sans-serif;max-width:520px;margin:10vh auto;padding:24px"><h1>Sayfa bulunamadı</h1><p>Aradığınız sayfa bulunamadı veya adres değişmiş olabilir.</p><a href="/">Ana sayfaya dön</a></main>';
 })();
-</script>
-</body>
-</html>
+</script></body></html>
