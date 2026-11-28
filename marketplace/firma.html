@@ -9,7 +9,7 @@ const sb=createClient("https://ugqsazhpfnqiqonhvkcb.supabase.co","sb_publishable
 let firm=null,page=0,total=0;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(v,t)=>t==="ask"||v==null?"Fiyat sorunuz":new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(v);
-const listingHref=x=>"/ilan/?listing_number="+encodeURIComponent(x.listing_number);
+const listingHref=x=>"/ilan/"+String(x.title??"ilan").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+encodeURIComponent(x.listing_number);
 const img=k=>!k?"":(k.startsWith("firms/")||k.startsWith("listings/"))?sb.storage.from("site-images").getPublicUrl(k).data.publicUrl:"";
 function canonical(){const u=new URL(location.href);u.pathname="/"+(requestedSlug||slug);u.search="";let link=document.querySelector('link[rel="canonical"]');if(!link){link=document.createElement("link");link.rel="canonical";document.head.append(link)}link.href=u.href}
 function renderStore(){const phone=(firm.phone||"").replace(/\D/g,""),wa=(firm.whatsapp||firm.phone||"").replace(/\D/g,""),logo=img(firm.logo_object_key),cover=img(firm.cover_object_key);
