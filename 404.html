@@ -20,12 +20,12 @@ a{color:#b42318}
 <script>
 (function(){
   var path=decodeURIComponent(location.pathname);
-  var seo=path.match(/^\\/ilan\\/(?:.*-)?(\\d{7})\\/?$/);
+  var seo=path.match(/^\/ilan\/(?:.*-)?(\d{7})\/?$/);
   if(seo){
     location.replace("/marketplace/ilan.html?listing_number="+seo[1]);
     return;
   }
-  var legacy=path.match(/^\\/ilan\\/([a-f0-9-]{36})\\/[^/]+\\/?$/i);
+  var legacy=path.match(/^\/ilan\/([a-f0-9-]{36})\/[^/]+\/?$/i);
   if(legacy){
     location.replace("/marketplace/ilan.html?id="+encodeURIComponent(legacy[1]));
     return;
