@@ -1,13 +1,6 @@
 name: Generate SEO listing pages
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "ilan/**"
-      - "sitemap.xml"
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
