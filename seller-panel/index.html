@@ -93,6 +93,7 @@
 <p class="small">Henüz firmanız kayıtlı değil mi? <a href="/seller-panel/kayit.html">Firma hesabı oluşturun</a>.</p>
 <label>E-posta</label><input id="email" type="email" autocomplete="username">
 <label>Şifre</label><input id="password" type="password" autocomplete="current-password">
+<div id="loginMessage" class="login-message" role="alert" aria-live="polite"></div>
 <div class="row" style="margin-top:16px"><button id="loginBtn">Giriş yap</button><button id="resetBtn" class="secondary">Şifremi unuttum</button></div>
 </section>
 <main id="app" class="hidden">
@@ -196,7 +197,10 @@ const sb=ready?createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 let firm=null, listings=[], packages=[], currentFilter="all", editingImages=[];
 let pendingPhotoFiles=[];
 let uploadingPhotos=false;
-function loginMsg(t,bad=true){const el=$("loginMessage");el.textContent=t;el.className="login-message show "+(bad?"bad":"good");}\nfunction clearLoginMsg(){const el=$("loginMessage");if(el){el.textContent="";el.className="login-message";}}\nfunction loginErrorText(e){const m=String(e?.message||"").toLowerCase();if(m.includes("invalid login credentials")||m.includes("invalid_credentials")||m.includes("user not found")||m.includes("email or password"))return "E-posta adresi veya şifre hatalı. Lütfen bilgilerinizi kontrol edin.";if(m.includes("email not confirmed")||m.includes("email_not_confirmed"))return "E-posta adresinizi henüz doğrulamadınız. Gelen kutunuzu kontrol edin.";if(m.includes("fetch")||m.includes("network")||m.includes("failed to")||m.includes("timeout"))return "Bağlantı sorunu nedeniyle giriş yapılamadı. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.";return "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.";}\nfunction msg(t,bad=false){$("message").textContent=t;$("message").className=bad?"bad":"good";const em=$("editorMessage");if(em){em.textContent=t;em.className="editor-message "+(bad?"bad":/kaydediliyor|yükleniyor|kontrol|oluşturuluyor/i.test(t)?"info":"good");}}
+function loginMsg(t,bad=true){const el=$("loginMessage");el.textContent=t;el.className="login-message show "+(bad?"bad":"good");}
+function clearLoginMsg(){const el=$("loginMessage");if(el){el.textContent="";el.className="login-message";}}
+function loginErrorText(e){const m=String(e?.message||"").toLowerCase();if(m.includes("invalid login credentials")||m.includes("invalid_credentials")||m.includes("user not found")||m.includes("email or password"))return "E-posta adresi veya şifre hatalı. Lütfen bilgilerinizi kontrol edin.";if(m.includes("email not confirmed")||m.includes("email_not_confirmed"))return "E-posta adresinizi henüz doğrulamadınız. Gelen kutunuzu kontrol edin.";if(m.includes("fetch")||m.includes("network")||m.includes("failed to")||m.includes("timeout"))return "Bağlantı sorunu nedeniyle giriş yapılamadı. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.";return "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.";}
+function msg(t,bad=false){$("message").textContent=t;$("message").className=bad?"bad":"good";const em=$("editorMessage");if(em){em.textContent=t;em.className="editor-message "+(bad?"bad":/kaydediliyor|yükleniyor|kontrol|oluşturuluyor/i.test(t)?"info":"good");}}
 function money(v){return new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:2}).format(Number(v||0));}
 function date(v){return v?new Date(v).toLocaleDateString("tr-TR"):"—";}
 async function invoke(name, body) {
@@ -373,8 +377,8 @@ await loadListings();}
 async function boot(){if(!ready){showApp(false);$("login").innerHTML="<h2>Panel yapılandırması gerekiyor</h2><p>GitHub dosyasındaki SUPABASE_PROJECT_URL_BURAYA ve SUPABASE_ANON_KEY_BURAYA alanları, proje kurulduktan sonra doldurulmalıdır. Bu dosyada service-role anahtarı kullanılmaz.</p>";return;}
 const {data:{session}}=await sb.auth.getSession();if(!session){showApp(false);return;}if(!session.user.email_confirmed_at){await sb.auth.signOut();showApp(false);msg("E-posta adresinizi doğruladıktan sonra giriş yapabilirsiniz.",true);return;}
 try{showApp(true);await loadFirm();$("message").textContent="";$("message").className="";await invoke("manage-listing",{action:"secure_existing_drafts"});await loadCatalog();await loadListings();await loadPayments();$("message").textContent="";$("message").className="";}catch(e){msg(errorText(e),true);}}
-$("loginBtn").onclick=async()=>{try{const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;await boot();}catch(e){msg(errorText(e),true);}};
-$("resetBtn").onclick=async()=>{try{const {error}=await sb.auth.resetPasswordForEmail($("email").value,{redirectTo:location.origin+location.pathname});if(error)throw error;msg("Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.");}catch(e){msg(errorText(e),true);}};
+$("loginBtn").onclick=async()=>{clearLoginMsg();const email=$("email").value.trim();const password=$("password").value;if(!email||!password){loginMsg("Lütfen e-posta adresinizi ve şifrenizi girin.");return;} $("loginBtn").disabled=true;try{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;$("password").value="";await boot();}catch(e){$("password").value="";loginMsg(loginErrorText(e));}finally{$("loginBtn").disabled=false;}};
+$("resetBtn").onclick=async()=>{clearLoginMsg();const email=$("email").value.trim();if(!email){loginMsg("Şifre sıfırlama bağlantısı için önce e-posta adresinizi girin.");$("email").focus();return;}try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;loginMsg("Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.",false);}catch(e){loginMsg(loginErrorText(e));}};
 $("logout").onclick=async()=>{await sb.auth.signOut();showApp(false);};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 $("newListing").onclick=()=>{resetEditor();tab("editor");};$("previewListing").onclick=previewListing;$("cancelEdit").onclick=()=>{resetEditor();tab("listings");};
