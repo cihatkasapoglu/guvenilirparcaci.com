@@ -83,7 +83,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=v=>v==null?"Fiyat sorunuz":new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(v);
 const listingHref=x=>"/ilan/"+String(x.title??"ilan").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+encodeURIComponent(x.listing_number);
 const imageUrl=k=>k?sb.storage.from("site-images").getPublicUrl(k).data.publicUrl:"";
-const pageSize=18;let categoryId=null,page=0,total=0,selectedSub=new URLSearchParams(location.search).get("sub")||"",subcategories=[],brands=[],selectedBrandId=new URLSearchParams(location.search).get("brand")||"",selectedModelId=new URLSearchParams(location.search).get("model")||"",selectedBrand=null,vehicleModels=[];
+const pageSize=18;const pageParams=new URLSearchParams(location.search);let categoryId=null,page=0,total=0,selectedSub=pageParams.get("sub")||"",subcategories=[],brands=[],selectedBrandId=new URLSearchParams(location.search).get("brand")||"",selectedModelId=new URLSearchParams(location.search).get("model")||"",selectedBrand=null,vehicleModels=[];
 function renderSubcategories(){
  const all='<button class="side-item '+(!selectedSub?"active":"")+'" data-sub="">Tüm parçalar <span class="arrow">›</span></button>';
  const buttons=subcategories.map(s=>'<button class="side-item '+(selectedSub===String(s.id)?"active":"")+'" data-sub="'+s.id+'">'+esc(s.name)+' <span class="arrow">›</span></button>').join("");
@@ -92,7 +92,7 @@ function renderSubcategories(){
  document.querySelectorAll("[data-sub]").forEach(el=>el.addEventListener("click",()=>{selectedSub=el.dataset.sub;page=0;renderSubcategories();loadListings().catch(e=>$("status").textContent=e.message);}));
 }
 function categoryUrl(brandId="",modelId=""){
- const p=new URLSearchParams();p.set("slug",slug);if(selectedSub)p.set("sub",selectedSub);if(brandId)p.set("brand",brandId);if(modelId)p.set("model",modelId);return "/marketplace/kategori.html?"+p.toString();
+ const p=new URLSearchParams();p.set("slug",slug);if(selectedSub)p.set("sub",selectedSub);if($("part").value)p.set("part",$("part").value);if(brandId)p.set("brand",brandId);if(modelId)p.set("model",modelId);return "/marketplace/kategori.html?"+p.toString();
 }
 function renderVehicleOptions(){
  const input=$("vehicleSearch"),list=$("vehicleOptions"),box=$("vehicle-filter");
@@ -164,7 +164,7 @@ async function init(){
  if(!slug)throw Error("Kategori bağlantısı geçersiz.");
  const {data:cat,error}=await sb.from("categories").select("id,name,slug").eq("slug",slug).eq("is_active",true).maybeSingle();
  if(error||!cat)throw Error("Kategori bulunamadı veya yayından kaldırılmış.");
- categoryId=cat.id;document.title=cat.name+" Yedek Parça İlanları | Güvenilir Parçacı";
+ categoryId=cat.id;if(pageParams.get("part")==="new"||pageParams.get("part")==="used")$("part").value=pageParams.get("part");document.title=cat.name+" Yedek Parça İlanları | Güvenilir Parçacı";
  $("heading").textContent=cat.name+" ilanları";$("crumbName").textContent=cat.name;
  $("introText").textContent=cat.name+" kategorisindeki sıfır ve çıkma yedek parça ilanlarını inceleyin, fiyatları karşılaştırın ve satıcılarla doğrudan iletişime geçin.";
  document.querySelector('link[rel="canonical"]').href="https://guvenilirparcaci.com/marketplace/kategori.html?slug="+encodeURIComponent(slug);
