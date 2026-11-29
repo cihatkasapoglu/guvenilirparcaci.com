@@ -115,7 +115,7 @@ function renderSubcategories(){
  const buttons=subcategories.map(s=>'<button class="side-item '+(selectedSub===String(s.id)?"active":"")+'" data-sub="'+s.id+'">'+esc(s.name)+' <span class="arrow">›</span></button>').join("");
  $("subcategories").innerHTML=all+buttons;
  $("subchips").innerHTML=subcategories.length?'<button class="chip '+(!selectedSub?"active":"")+'" data-sub="">Tüm parçalar</button>'+subcategories.map(s=>'<button class="chip '+(selectedSub===String(s.id)?"active":"")+'" data-sub="'+s.id+'">'+esc(s.name)+'</button>').join(""):"";
- document.querySelectorAll("[data-sub]").forEach(el=>el.addEventListener("click",()=>{selectedSub=el.dataset.sub;page=0;renderSubcategories();loadListings().catch(e=>$("status").textContent=e.message);}));
+ document.querySelectorAll("[data-sub]").forEach(el=>el.addEventListener("click",()=>{selectedSub=el.dataset.sub;page=0;const mobile=window.matchMedia("(max-width:720px)").matches;const panel=el.closest(".side-box");if(mobile&&panel){panel.classList.remove("mobile-open");const toggle=panel.querySelector(".mobile-filter-toggle");if(toggle)toggle.setAttribute("aria-expanded","false");}renderSubcategories();loadListings().catch(e=>$("status").textContent=e.message);}));
 }
 function categoryUrl(brandId="",modelId=""){
  const p=new URLSearchParams();p.set("slug",slug);if(selectedSub)p.set("sub",selectedSub);if($("part").value)p.set("part",$("part").value);if(brandId)p.set("brand",brandId);if(modelId)p.set("model",modelId);return "/marketplace/kategori.html?"+p.toString();
