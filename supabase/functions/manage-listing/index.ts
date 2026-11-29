@@ -357,6 +357,34 @@ Deno.serve(async (req) => {
         }
         return json({ error: "İlan yayınlanamadı; fotoğrafların güvenliği için ilan taslak dışı bırakıldı.", detail }, 500);
       }
+      // Trigger SEO page generation immediately after a successful publish.
+      // A dispatch failure must not undo or fail the already-published listing.
+      const githubToken = Deno.env.get("GITHUB_SEO_TOKEN");
+      if (!githubToken) {
+        console.error("[manage-listing] GITHUB_SEO_TOKEN is not configured; scheduled SEO generation will handle this listing.");
+      } else {
+        try {
+          const dispatchResponse = await fetch(
+            "https://api.github.com/repos/cihatkasapoglu/guvenilirparcaci.com/actions/workflows/generate-seo-listings.yml/dispatches",
+            {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + githubToken,
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ ref: "main" }),
+            },
+          );
+          if (!dispatchResponse.ok) {
+            const detail = await dispatchResponse.text();
+            console.error("[manage-listing] SEO workflow dispatch failed:", dispatchResponse.status, detail);
+          }
+        } catch (dispatchError) {
+          console.error("[manage-listing] SEO workflow dispatch request failed:", dispatchError);
+        }
+      }
       return json({ success: true, ...data });
     }
 
