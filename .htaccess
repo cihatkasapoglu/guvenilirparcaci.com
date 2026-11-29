@@ -3,19 +3,13 @@
 RewriteEngine On
 RewriteBase /
 
-# Seller panel route
-RewriteRule ^firma-panel/?$ seller-panel/index.html [L]
-
-# Legacy listing URL support
-RewriteRule ^ilan/([A-Fa-f0-9-]{36})/[^/]+/?$ marketplace/ilan.html?id=$1 [QSA,L]
-
-# SEO listing URL: /ilan/ilan-basligi-1000001
-RewriteRule ^ilan/(.+)-([0-9]{7})/?$ marketplace/ilan.html?listing_number=$2 [QSA,L]
-
-# Keep real files and directories (home, assets, legal pages, admin panel, etc.)
+# Serve real files and directories first, including generated /ilan/<slug>/ pages.
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
+
+# Seller panel route
+RewriteRule ^firma-panel/?$ seller-panel/index.html [L]
 
 # Firm storefront URL: /firma-adi
 RewriteRule ^([A-Za-z0-9][A-Za-z0-9-]*)/?$ marketplace/firma.html?slug=$1 [QSA,L]
