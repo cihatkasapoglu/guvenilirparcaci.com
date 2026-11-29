@@ -134,3 +134,5 @@ for(const l of listings){
 const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  '+[...staticBlocks,...dynamicBlocks].join("\n  ")+'\n</urlset>\n';
 await fs.writeFile(sitemapPath,sitemap,"utf8");
 console.log("SEO ilan sayfaları üretildi: "+dynamicBlocks.length);
+
+// Tetikleme: yeni yayımlanan ilanların SEO sayfalarını güncel tut.
