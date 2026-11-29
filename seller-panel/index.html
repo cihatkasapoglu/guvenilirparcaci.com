@@ -91,8 +91,8 @@
 <section id="login" class="card login">
 <h2>Firma hesabınıza giriş yapın</h2><p class="muted">Devam etmek için e-posta adresiniz doğrulanmış olmalıdır.</p>
 <p class="small">Henüz firmanız kayıtlı değil mi? <a href="/seller-panel/kayit.html">Firma hesabı oluşturun</a>.</p>
-<label>E-posta</label><input id="email" type="email" autocomplete="username">
-<label>Şifre</label><input id="password" type="password" autocomplete="current-password">
+<label>E-posta</label><input id="email" type="email" autocomplete="username" required>
+<label>Şifre</label><input id="password" type="password" autocomplete="current-password" required>
 <div id="loginMessage" class="login-message" role="alert" aria-live="polite"></div>
 <div class="row" style="margin-top:16px"><button id="loginBtn">Giriş yap</button><button id="resetBtn" class="secondary">Şifremi unuttum</button></div>
 </section>
@@ -377,7 +377,7 @@ await loadListings();}
 async function boot(){if(!ready){showApp(false);$("login").innerHTML="<h2>Panel yapılandırması gerekiyor</h2><p>GitHub dosyasındaki SUPABASE_PROJECT_URL_BURAYA ve SUPABASE_ANON_KEY_BURAYA alanları, proje kurulduktan sonra doldurulmalıdır. Bu dosyada service-role anahtarı kullanılmaz.</p>";return;}
 const {data:{session}}=await sb.auth.getSession();if(!session){showApp(false);return;}if(!session.user.email_confirmed_at){await sb.auth.signOut();showApp(false);msg("E-posta adresinizi doğruladıktan sonra giriş yapabilirsiniz.",true);return;}
 try{showApp(true);await loadFirm();$("message").textContent="";$("message").className="";await invoke("manage-listing",{action:"secure_existing_drafts"});await loadCatalog();await loadListings();await loadPayments();$("message").textContent="";$("message").className="";}catch(e){msg(errorText(e),true);}}
-$("loginBtn").onclick=async()=>{clearLoginMsg();const email=$("email").value.trim();const password=$("password").value;if(!email||!password){loginMsg("Lütfen e-posta adresinizi ve şifrenizi girin.");return;} $("loginBtn").disabled=true;try{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;$("password").value="";await boot();}catch(e){$("password").value="";loginMsg(loginErrorText(e));}finally{$("loginBtn").disabled=false;}};
+$("loginBtn").onclick=async()=>{clearLoginMsg();const email=$("email").value.trim();const password=$("password").value;if(!email){loginMsg("Lütfen e-posta adresinizi girin.");$("email").focus();return;}if(!$("email").checkValidity()){loginMsg("Lütfen geçerli bir e-posta adresi yazın.");$("email").focus();return;}if(!password){loginMsg("Lütfen şifrenizi girin.");$("password").focus();return;}$("loginBtn").disabled=true;try{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;$("password").value="";await boot();}catch(e){$("password").value="";loginMsg(loginErrorText(e));}finally{$("loginBtn").disabled=false;}};["email","password"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("loginBtn").click();}}));
 $("resetBtn").onclick=async()=>{clearLoginMsg();const email=$("email").value.trim();if(!email){loginMsg("Şifre sıfırlama bağlantısı için önce e-posta adresinizi girin.");$("email").focus();return;}try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;loginMsg("Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.",false);}catch(e){loginMsg(loginErrorText(e));}};
 $("logout").onclick=async()=>{await sb.auth.signOut();showApp(false);};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
