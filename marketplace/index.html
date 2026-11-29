@@ -47,7 +47,17 @@ async function results(){
  const brandGroup=(window.marketplaceBrandGroups||[]).find(x=>x.id===$("brand").value);
  const brandIds=brandGroup?.ids?.map(Number)||[];
  const modelIds=$("model").value.split(",").filter(Boolean).map(Number);
- const {data:ranked,error:searchError}=await sb.rpc("search_marketplace_listings_vehicle",{
+ let ranked=null,searchError=null;
+ const searchText=$("q").value.trim();
+ // Sayısal arama terimlerinde önce ilan numarasını birebir kontrol et.
+ // Eşleşme yoksa mevcut akıllı metin araması normal şekilde devam eder.
+ if(/^\\d+$/.test(searchText)){
+  const {data:numberMatch,error:numberError}=await sb.from("listings").select("id").eq("listing_number",searchText).eq("status","published").gt("expires_at",new Date().toISOString()).limit(1);
+  if(numberError)throw numberError;
+  if(numberMatch?.length)ranked=[{listing_id:numberMatch[0].id,total_count:1}];
+ }
+ if(!ranked){
+ const {data:rpcRanked,error:rpcError}=await sb.rpc("search_marketplace_listings_vehicle",{
   p_query:$("q").value.trim(),
   p_category_id:$("category").value?Number($("category").value):null,
   p_part_type:$("part").value||null,
@@ -63,6 +73,8 @@ async function results(){
   p_offset:page*perPage,
   p_year:params.get("year")?Number(params.get("year")):null
  });
+ ranked=rpcRanked;searchError=rpcError;
+ }
  if(searchError)throw searchError;
  const ids=(ranked||[]).map(x=>x.listing_id);
  total=Number(ranked?.[0]?.total_count||0);
