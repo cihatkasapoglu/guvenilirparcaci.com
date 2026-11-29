@@ -47,6 +47,26 @@ async function table(name, params) {
   }
   return all;
 }
+let provinceNames = new Map(), districtNames = new Map();
+function locationLabel(value, map) {
+  const raw = String(value ?? "").trim();
+  return /^\d+$/.test(raw) ? (map.get(raw) || raw) : raw;
+}
+async function loadLocationNames() {
+  const base = "https://raw.githubusercontent.com/volkansenturk/turkiye-iller-ilceler/master/";
+  try {
+    const [provinceResponse, districtResponse] = await Promise.all([fetch(base + "il.json"), fetch(base + "ilce.json")]);
+    if (!provinceResponse.ok || !districtResponse.ok) throw new Error("Adres listesi alınamadı");
+    const [provinceJson, districtJson] = await Promise.all([provinceResponse.json(), districtResponse.json()]);
+    const provinceTable = provinceJson.find(x => x.type === "table" && x.name === "il");
+    const districtTable = districtJson.find(x => x.type === "table" && x.name === "ilce");
+    for (const x of provinceTable?.data || []) provinceNames.set(String(x.id), x.name);
+    for (const x of districtTable?.data || []) districtNames.set(String(x.id), x.name);
+    console.log("İl/ilçe kodları çözüldü: " + provinceNames.size + " il, " + districtNames.size + " ilçe");
+  } catch (error) {
+    console.warn("İl/ilçe isim listesi yüklenemedi; kayıtlı değerler korunacak:", error.message);
+  }
+}
 function makePage(l, firm, category, subcategory, photos, compat, brandIdsByName) {
   const slug = slugify(l.title) + "-" + l.listing_number;
   const canonical = SITE + "/ilan/" + slug + "/";
@@ -61,7 +81,11 @@ function makePage(l, firm, category, subcategory, photos, compat, brandIdsByName
   const phoneDisplay = phoneDigits.length === 10 ? "+90 " + phoneDigits.slice(0,3) + " " + phoneDigits.slice(3,6) + " " + phoneDigits.slice(6,8) + " " + phoneDigits.slice(8) : (phone ? "+" + (phone.startsWith("90") ? phone : "90" + phone) : "");
   const wa = waNumber((firm && firm.whatsapp) || (firm && firm.phone));
   const firmLogo = publicImage(firm && firm.logo_object_key);
-  const place = [l.province,l.district].filter(Boolean).join(" / ");
+  const listingProvince = locationLabel(l.province, provinceNames);
+  const listingDistrict = locationLabel(l.district, districtNames);
+  const firmProvince = locationLabel(firm && firm.province, provinceNames);
+  const firmDistrict = locationLabel(firm && firm.district, districtNames);
+  const place = [listingProvince,listingDistrict].filter(Boolean).join(" / ");
   const compatible = compat.length ? compat.map(x => ((x.brand || "")+" "+(x.model || "")).trim()+
     ((x.year_from || x.year_to) ? " ("+[x.year_from,x.year_to].filter(Boolean).join(" - ")+")" : "")).join(", ") : "Belirtilmemiş";
   const categoryUrl = category && category.slug ? "/marketplace/kategori.html?slug=" + encodeURIComponent(category.slug) : "/marketplace/";
@@ -95,8 +119,8 @@ function makePage(l, firm, category, subcategory, photos, compat, brandIdsByName
     category:(category && category.name)||"Oto yedek parça",sku:String(l.listing_number),url:canonical,image:urls,
     itemCondition:l.part_type==="new"?"https://schema.org/NewCondition":"https://schema.org/UsedCondition",
     seller:{"@type":"AutoPartsStore",name:(firm&&firm.name)||"Güvenilir Parçacı",
-      address:{"@type":"PostalAddress",streetAddress:(firm&&firm.address)||"",addressLocality:(firm&&firm.district)||l.district||"",
-      addressRegion:(firm&&firm.province)||l.province||"",addressCountry:"TR"}}};
+      address:{"@type":"PostalAddress",streetAddress:(firm&&firm.address)||"",addressLocality:firmDistrict||listingDistrict||"",
+      addressRegion:firmProvince||listingProvince||"",addressCountry:"TR"}}};
   if (l.price_type!=="ask" && l.price_try!=null) schema.offers={"@type":"Offer",priceCurrency:"TRY",price:String(l.price_try),url:canonical,availability:"https://schema.org/InStock"};
   const gallery = cover
     ? '<img id="cover" class="hero" src="'+esc(cover)+'" alt="'+esc(title)+'" fetchpriority="high">'+
@@ -142,7 +166,7 @@ function makePage(l, firm, category, subcategory, photos, compat, brandIdsByName
     "<script id=\"gp-sitewide-topbar-script\">(function(){if(document.querySelector('.gp-topbar'))return;var b=document.createElement('div');b.className='gp-topbar';b.setAttribute('role','complementary');b.setAttribute('aria-label','İletişim ve sosyal medya');b.innerHTML='<div class=\"gp-topbar-inner\"><a class=\"gp-topbar-support\" href=\"https://wa.me/908505102110\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"WhatsApp Destek Hattı 0850 510 21 10\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" style=\"width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important\"><path d=\"M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.5 0 .15 5.35.15 11.93c0 2.1.55 4.15 1.6 5.96L0 24l6.27-1.64a11.9 11.9 0 0 0 5.8 1.48h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.49-8.43ZM12.08 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.72.98.99-3.63-.23-.37a9.87 9.87 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.9-9.9a9.83 9.83 0 0 1 7 2.9 9.83 9.83 0 0 1 2.9 7c0 5.46-4.45 9.87-9.91 9.87Zm5.43-7.4c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.48-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.08 4.49.71.31 1.27.5 1.7.64.71.23 1.36.2 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z\"/></svg><span>WhatsApp Destek Hattı&nbsp; 0850 510 21 10</span></a><div class=\"gp-topbar-tagline\">Türkiye\\'nin Güvenilir Parçacıları</div><div class=\"gp-topbar-social\"><a href=\"https://www.instagram.com/guvenilirparcaci\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Instagram\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" style=\"width:14px!important;height:14px!important;max-width:14px!important;max-height:14px!important\"><path d=\"M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2.2A2.8 2.8 0 0 0 4.2 7v10A2.8 2.8 0 0 0 7 19.8h10a2.8 2.8 0 0 0 2.8-2.8V7A2.8 2.8 0 0 0 17 4.2H7Zm5 2.3a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Zm0 2.2a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Zm5.7-3.1a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z\"/></svg></a><a href=\"https://www.facebook.com/guvenilirparcaci\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Facebook\"><svg width=\"14\" height=\"14\" style=\"display:block!important;width:14px!important;height:14px!important;max-width:14px!important;max-height:14px!important\" viewBox=\"0 0 24 24\"><path d=\"M13.5 22v-8.7h2.92l.44-3.4H13.5V7.73c0-.98.27-1.65 1.68-1.65H17V3.04C16.68 3 15.58 2.9 14.3 2.9c-2.67 0-4.5 1.63-4.5 4.62V9.9H6.78v3.4H9.8V22h3.7Z\"/></svg></a></div></div>';document.body.insertBefore(b,document.body.firstChild)})();</script>"+'<header class="header"><a class="brand" href="/" aria-label="Güvenilir Parçacı ana sayfa"><img src="/guvenilir-parcaci.jpg" alt="Güvenilir Parçacı"></a><nav class="nav"><a href="/marketplace/">İlanlar</a><a href="/marketplace/kategoriler.html">Kategoriler</a><a href="/marketplace/markalar.html">Markalar</a><a class="login" href="/uye-giris.html">Üye Girişi</a><a class="seller" href="/seller-panel/">Firma Girişi</a></nav></header>'+
     '<main class="wrap"><nav class="crumb" aria-label="Sayfa konumu">'+breadcrumbHtml+'</nav><div class="layout">'+
     '<section class="card">'+gallery+'</section><section class="card listing-title-card"><span class="small">'+esc(part)+'</span><h1>'+esc(title)+'</h1><div class="price">'+esc(price)+'</div></section>'+
-    '<section class="card"><div class="firm-head">'+(firmLogo?'<img class="firm-logo" src="'+esc(firmLogo)+'" alt="'+esc((firm&&firm.name)||"Satıcı firma")+' logosu" loading="lazy">':"")+'<div class="firmname">'+esc((firm&&firm.name)||"Satıcı firması")+'</div></div><p class="small">'+esc([(firm&&firm.province)||l.province,(firm&&firm.district)||l.district].filter(Boolean).join(" / "))+'<br>'+esc((firm&&firm.address)||"")+'</p><p class="small">'+esc((firm&&firm.description)||"")+'</p>'+contact+'</section><section class="card listing-details-card"><h2>İlan Bilgileri</h2><div class="spec">'+specHtml+'</div></section></div>'+
+    '<section class="card"><div class="firm-head">'+(firmLogo?'<img class="firm-logo" src="'+esc(firmLogo)+'" alt="'+esc((firm&&firm.name)||"Satıcı firma")+' logosu" loading="lazy">':"")+'<div class="firmname">'+esc((firm&&firm.name)||"Satıcı firması")+'</div></div><p class="small">'+esc([firmProvince||listingProvince,firmDistrict||listingDistrict].filter(Boolean).join(" / "))+'<br>'+esc((firm&&firm.address)||"")+'</p><p class="small">'+esc((firm&&firm.description)||"")+'</p>'+contact+'</section><section class="card listing-details-card"><h2>İlan Bilgileri</h2><div class="spec">'+specHtml+'</div></section></div>'+
     '<section class="card"><h2>İlan açıklaması</h2><div class="desc">'+descHtml+'</div></section><section class="card"><h2>Benzer ilanları inceleyin</h2><div id="similarListings" class="similar-grid">Benzer ilanlar yükleniyor…</div></section><section class="card interaction"><h2>İlan işlemleri</h2><div id="viewCount" class="small">Görüntülenme sayısı yükleniyor…</div><button type="button" id="favoriteBtn" class="action-btn">♡ Favorilere ekle</button><div id="favoriteAuth" style="display:none"><a id="buyerAuthLink" href="/uye-giris.html">Giriş yap veya ücretsiz üye ol →</a></div><div id="favoriteStatus" class="small"></div></section><section class="card interaction"><h2>Bu ilanı şikâyet et</h2><form id="complaintForm"><label>E-posta adresiniz</label><input id="complaintEmail" type="email" maxlength="254" required><label>Şikâyet nedeni</label><select id="complaintReason" required><option value="">Seçiniz</option><option>Yanlış veya yanıltıcı ilan</option><option>Uygunsuz içerik</option><option>Şüpheli veya sahte ürün</option><option>İletişim bilgileri hatalı</option><option>Diğer</option></select><label>Açıklama</label><textarea id="complaintExplanation" minlength="10" maxlength="2000" required></textarea><label class="honeypot">Web sitesi<input id="complaintWebsite" tabindex="-1" autocomplete="off"></label><button class="action-btn" type="submit">Şikâyeti gönder</button><div id="complaintStatus" class="small"></div></form></section></main>'+
     '<footer class="footer"><p class="content-disclaimer">GüvenilirParçacı’da kullanıcılar tarafından oluşturulan ilan, açıklama, görüş ve diğer içeriklerin doğruluğu, eksiksizliği, güncelliği ve yayımlanmasına ilişkin yasal sorumluluk, yürürlükteki mevzuat çerçevesinde içeriği paylaşan kullanıcıya aittir. Platform, kullanıcılar tarafından sağlanan bilgilerin doğruluğunu veya eksiksizliğini garanti etmez. Bir ilan ya da içerikle ilgili sorularınız ve ürünün güncel durumu hakkında bilgi almak için lütfen doğrudan ilan sahibiyle iletişime geçiniz. Bu açıklama, GüvenilirParçacı’nın kanundan doğan yükümlülüklerini ortadan kaldırmaz.</p><div class="footer-links">© '+new Date().getFullYear()+' Güvenilir Parçacı<br><br><a href="/hakkimizda.html">Hakkımızda</a><a href="/iletisim.html">İletişim</a><a href="/uyelik-sozlesmesi.html">Üyelik Sözleşmesi</a><a href="/uyelerinin-hak-ve-yukumlulukleri/">Üyelerinin Hak ve Yükümlülükleri</a><a href="/site-kullanimi/">Site kullanımı</a><a href="/kvkk.html">KVKK</a><a href="/gizlilik.html">Gizlilik</a></div></footer>'+
     '<div id="gpLightbox" class="gp-lightbox" role="dialog" aria-modal="true" aria-label="Büyük ürün fotoğrafı"><button type="button" class="gp-lightbox-close" aria-label="Kapat">×</button><button type="button" class="gp-lightbox-prev" aria-label="Önceki fotoğraf">‹</button><img id="gpLightboxImage" alt="'+esc(title)+'"><button type="button" class="gp-lightbox-next" aria-label="Sonraki fotoğraf">›</button><div id="gpLightboxCount" class="gp-lightbox-count"></div></div>'+
@@ -150,6 +174,7 @@ function makePage(l, firm, category, subcategory, photos, compat, brandIdsByName
 }
 
 const now = new Date().toISOString();
+await loadLocationNames();
 const [listings,images,compatRows,firms,categories,subcategories,models,brands] = await Promise.all([
   table("listings",{select:"id,listing_number,title,description,price_try,price_type,part_type,province,district,engine_code,fuel_type,oem_number,category_id,firm_id,published_at,expires_at,updated_at",status:"eq.published",expires_at:"gt."+now,order:"published_at.desc"}),
   table("listing_images",{select:"listing_id,r2_object_key,display_order,is_cover",order:"display_order.asc"}),
