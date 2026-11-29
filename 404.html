@@ -5,6 +5,18 @@
 (function(){
   var path;
   try { path=decodeURIComponent(location.pathname); } catch(e) { path=location.pathname; }
+  var legacy=path.match(/^\/ilan\/(.+)-undefined\/?$/);
+  if(legacy){
+    var legacySlug=legacy[1].replace(/\/$/,"");
+    function slugify(v){return String(v||"").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/ı/g,"i").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ö/g,"o").replace(/ç/g,"c").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100).replace(/-+$/g,"");}
+    var api="https://ugqsazhpfnqiqonhvkcb.supabase.co/rest/v1/listings?select=title,listing_number&status=eq.published&listing_number=not.is.null&expires_at=gt."+encodeURIComponent(new Date().toISOString())+"&limit=1000";
+    fetch(api,{headers:{apikey:"sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ}}).then(function(r){if(!r.ok)throw new Error("lookup-failed");return r.json();}).then(function(rows){
+      var match=(rows||[]).find(function(x){return x.listing_number&&slugify(x.title)===legacySlug;});
+      if(match){location.replace("/ilan/"+slugify(match.title)+"-"+match.listing_number+"/");return;}
+      throw new Error("listing-not-found");
+    }).catch(function(){document.title="İlan bulunamadı | Güvenilir Parçacı";document.body.innerHTML='<main style="font:16px Arial,sans-serif;max-width:520px;margin:10vh auto;padding:24px"><h1>İlan adresi geçersiz</h1><p>Bu ilan bağlantısı eski veya hatalı. İlanlar arasından yeniden bulabilirsiniz.</p><a href="/marketplace/">Tüm ilanlara dön</a></main>';});
+    return;
+  }
   var seo=path.match(/^\/ilan\/(.+-\d{7})\/?$/);
   if(seo){
     var page="/ilan/"+seo[1]+"/index.html";
