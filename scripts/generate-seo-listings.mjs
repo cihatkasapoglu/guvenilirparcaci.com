@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 // Yeniden yayın tetiklemesi: Supabase ilanlarını her çalışmada güncel SEO sayfalarına dönüştür.
+// Topbar düzeltmesi: mevcut ilan sayfalarını yeniden üretmek için tetikleme.
 const API = process.env.SUPABASE_URL || "https://ugqsazhpfnqiqonhvkcb.supabase.co";
 const KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ";
 const SITE = "https://guvenilirparcaci.com";
