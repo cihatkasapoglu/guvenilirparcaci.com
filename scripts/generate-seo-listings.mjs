@@ -76,7 +76,7 @@ function makePage(l, firm, category, photos, compat) {
     ["Yakıt",l.fuel_type||"Belirtilmemiş"],["OEM numarası",l.oem_number||"Belirtilmemiş"],["Konum",place||"Belirtilmemiş"],["İlan numarası",l.listing_number]];
   const specHtml = specs.map(x=>'<div><b>'+esc(x[0])+'</b>'+esc(x[1])+'</div>').join("");
   const whatsappMessage = [
-    "Merhaba, GüvenilirParçacı.com üzerinden ilanınızı gördüm. Bu ürün hakkında güncel fiyat bilgisi almak istiyorum.",
+    "Merhaba, guvenilirparcaci.com üzerinden ilanınızı gördüm. Bu ürün hakkında güncel fiyat bilgisi almak istiyorum.",
     "",
     "İlan: " + title,
     "İlan bağlantısı: " + canonical
