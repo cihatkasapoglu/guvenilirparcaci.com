@@ -51,7 +51,7 @@ async function results(){
  const searchText=$("q").value.trim();
  // Sayısal arama terimlerinde önce ilan numarasını birebir kontrol et.
  // Eşleşme yoksa mevcut akıllı metin araması normal şekilde devam eder.
- if(/^\\d+$/.test(searchText)){
+ if(/^\d+$/.test(searchText)){
   const {data:numberMatch,error:numberError}=await sb.from("listings").select("id").eq("listing_number",searchText).eq("status","published").gt("expires_at",new Date().toISOString()).limit(1);
   if(numberError)throw numberError;
   if(numberMatch?.length)ranked=[{listing_id:numberMatch[0].id,total_count:1}];
