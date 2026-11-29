@@ -75,8 +75,15 @@ function makePage(l, firm, category, photos, compat) {
   const specs = [["Kategori",(category&&category.name)||"Belirtilmemiş"],["Parça türü",part],["Motor kodu",l.engine_code||"Belirtilmemiş"],
     ["Yakıt",l.fuel_type||"Belirtilmemiş"],["OEM numarası",l.oem_number||"Belirtilmemiş"],["Konum",place||"Belirtilmemiş"],["İlan numarası",l.listing_number]];
   const specHtml = specs.map(x=>'<div><b>'+esc(x[0])+'</b>'+esc(x[1])+'</div>').join("");
+  const whatsappMessage = [
+    "Merhaba, GüvenilirParçacı.com üzerinden ilanınızı gördüm. Bu ürün hakkında güncel fiyat bilgisi almak istiyorum.",
+    "",
+    "İlan: " + title,
+    "İlan bağlantısı: " + canonical
+  ].join("\\n");
+  const whatsappUrl = wa ? "https://wa.me/" + wa + "?text=" + encodeURIComponent(whatsappMessage) : "";
   const contact = (phone?'<a class="btn" href="tel:'+esc(phone)+'">Telefonla ara</a>':"")+
-    (wa?'<a class="btn whatsapp" href="https://wa.me/'+esc(wa)+'" target="_blank" rel="noopener noreferrer">WhatsApp ile iletişim</a>':"");
+    (wa?'<a class="btn whatsapp" href="'+esc(whatsappUrl)+'" target="_blank" rel="noopener noreferrer">WhatsApp ile iletişim</a>':"");
   const descHtml = esc(l.description||"Açıklama eklenmemiş.").replace(/\r\n?/g,"\n").replace(/\n/g,"<br>");
   const published = l.published_at ? new Date(l.published_at).toLocaleDateString("tr-TR") : "";
   const schemaText = JSON.stringify(schema).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026");
