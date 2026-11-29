@@ -80,7 +80,7 @@ function makePage(l, firm, category, photos, compat) {
     "",
     "İlan: " + title,
     "İlan bağlantısı: " + canonical
-  ].join("\\n");
+  ].join("\n");
   const whatsappUrl = wa ? "https://wa.me/" + wa + "?text=" + encodeURIComponent(whatsappMessage) : "";
   const contact = (phone?'<a class="btn" href="tel:'+esc(phone)+'">Telefonla ara</a>':"")+
     (wa?'<a class="btn whatsapp" href="'+esc(whatsappUrl)+'" target="_blank" rel="noopener noreferrer">WhatsApp ile iletişim</a>':"");
