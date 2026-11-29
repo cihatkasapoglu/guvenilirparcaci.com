@@ -54,6 +54,12 @@
  .side-box.mobile-open .mobile-filter-toggle:after{content:"−"}
  .side-box #subcategories,.side-box #vehicle-filter-content{display:none}
  .side-box.mobile-open #subcategories,.side-box.mobile-open #vehicle-filter-content{display:block}
+ #vehicle-filter:not(.mobile-open) .vehicle-hint,
+ #vehicle-filter:not(.mobile-open) #vehicleSearch,
+ #vehicle-filter:not(.mobile-open) #vehicleOptions{display:none!important}
+ #vehicle-filter.mobile-open .vehicle-hint,
+ #vehicle-filter.mobile-open #vehicleSearch,
+ #vehicle-filter.mobile-open #vehicleOptions{display:block!important}
  .side-box #subcategories{max-height:220px;overflow:auto;margin-top:7px}
  .side-box #vehicle-filter-content{margin-top:7px}
  .side-box .vehicle-options{max-height:180px}
