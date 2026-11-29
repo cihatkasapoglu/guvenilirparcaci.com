@@ -5,6 +5,7 @@ const API = process.env.SUPABASE_URL || "https://ugqsazhpfnqiqonhvkcb.supabase.c
 const KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ";
 const SITE = "https://guvenilirparcaci.com";
 const OUT = path.join(process.cwd(), "ilan");
+// Listing interactions are rendered on the SEO pages; do not use the legacy marketplace viewer.
 
 function slugify(v) {
   return String(v || "").toLocaleLowerCase("tr-TR").normalize("NFD")
