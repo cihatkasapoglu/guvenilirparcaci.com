@@ -6,7 +6,7 @@ on:
     paths:
       - "scripts/generate-seo-listings.mjs"
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '*/5 * * * *'
 
 permissions:
   contents: write
