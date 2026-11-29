@@ -36,6 +36,17 @@ import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 const URL="https://ugqsazhpfnqiqonhvkcb.supabase.co",KEY="sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ";
 const sb=createClient(URL,KEY),$=id=>document.getElementById(id);let page=0,perPage=20,total=0;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const locationCache=new Map();
+async function resolveLocation(province,district){
+ const p=String(province??"").trim(),d=String(district??"").trim();
+ if(!/^\d+$/.test(p)&&!/^\d+$/.test(d))return {province:p,district:d};
+ const key=p+"/"+d;if(locationCache.has(key))return locationCache.get(key);
+ const task=(async()=>{try{let provinceId=p,provinceName=p,districtName=d;
+  if(/^\d+$/.test(p)){const r=await fetch("https://api.turkiyeapi.dev/v1/provinces?id="+encodeURIComponent(p)+"&fields=id,name");if(r.ok){const j=await r.json(),v=(j.data||[])[0];if(v){provinceId=String(v.id);provinceName=v.name;}}}
+  if(/^\d+$/.test(d)&&/^\d+$/.test(provinceId)){const r=await fetch("https://api.turkiyeapi.dev/v1/districts?provinceId="+encodeURIComponent(provinceId)+"&fields=id,name,provinceId&limit=100");if(r.ok){const j=await r.json(),v=(j.data||[]).find(x=>String(x.id)===d);if(v)districtName=v.name;}}
+  return {province:provinceName,district:districtName};
+ }catch{return {province:p,district:d};}})();locationCache.set(key,task);return task;
+}
 const money=v=>v==null?"Fiyat sorunuz":new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(v);
 const listingHref=x=>"/ilan/"+String(x.title??"ilan").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+encodeURIComponent(x.listing_number);
 const imgUrl=k=>!k?"":(k.startsWith("firms/")||k.startsWith("listings/"))?sb.storage.from("site-images").getPublicUrl(k).data.publicUrl:"";
@@ -112,7 +123,7 @@ async function results(){
   modelMap=new Map((m||[]).map(x=>[x.id,(bm.get(x.brand_id)||"")+" "+x.name]));
  }
  for(const x of compat.data||[]){const a=compatMap.get(x.listing_id)||[];a.push(modelMap.get(x.vehicle_model_id));compatMap.set(x.listing_id,a);}
- $("results").innerHTML=data.map(x=>{const f=firmMap.get(x.firm_id),key=imageMap.get(x.id),url=key&&imgUrl(key),models=(compatMap.get(x.id)||[]).filter(Boolean).slice(0,2).join(", ");return '<a class="item" href="'+listingHref(x)+'">'+(url?'<img loading="lazy" decoding="async" width="320" height="180" src="'+esc(url)+'" alt="'+esc(x.title)+'">':'<div class="noimg">Fotoğraf yok</div>')+(x.is_featured?'<span class="featured">ÖNE ÇIKAN</span>':"")+'<div class="info"><div class="title">'+esc(x.title)+'</div><div class="price">'+money(x.price_try)+'</div><span class="pill">'+(x.part_type==="new"?"Sıfır parça":"Çıkma parça")+'</span><div class="small">'+esc(models)+'<br>'+esc(x.province)+(x.district?" / "+esc(x.district):"")+'<br>'+esc(f?.name||"Firma")+'</div></div></a>';}).join("");
+ const locationMap=new Map();await Promise.all(data.map(async x=>locationMap.set(x.id,await resolveLocation(x.province,x.district))));$("results").innerHTML=data.map(x=>{const f=firmMap.get(x.firm_id),loc=locationMap.get(x.id)||{province:x.province,district:x.district},key=imageMap.get(x.id),url=key&&imgUrl(key),models=(compatMap.get(x.id)||[]).filter(Boolean).slice(0,2).join(", ");return '<a class="item" href="'+listingHref(x)+'">'+(url?'<img loading="lazy" decoding="async" width="320" height="180" src="'+esc(url)+'" alt="'+esc(x.title)+'">':'<div class="noimg">Fotoğraf yok</div>')+(x.is_featured?'<span class="featured">ÖNE ÇIKAN</span>':"")+'<div class="info"><div class="title">'+esc(x.title)+'</div><div class="price">'+money(x.price_try)+'</div><span class="pill">'+(x.part_type==="new"?"Sıfır parça":"Çıkma parça")+'</span><div class="small">'+esc(models)+'<br>'+esc(loc.province)+(loc.district?" / "+esc(loc.district):"")+'<br>'+esc(f?.name||"Firma")+'</div></div></a>';}).join("");
  $("count").textContent=total.toLocaleString("tr-TR")+" ilan";
  $("status").textContent=$("q").value.trim()?"Arama; başlık, araç uyumluluğu, motor kodu, OEM ve açıklama alanları birlikte değerlendirilerek sıralandı.":"";
  const pages=Math.ceil(total/perPage),startPage=Math.max(0,Math.min(page-3,pages-8)),endPage=Math.min(pages,startPage+8);
