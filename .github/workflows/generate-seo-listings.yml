@@ -2,6 +2,9 @@ name: Generate SEO listing pages
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "scripts/generate-seo-listings.mjs"
   schedule:
     - cron: '*/15 * * * *'
 
