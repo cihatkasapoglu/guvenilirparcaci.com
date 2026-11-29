@@ -257,7 +257,7 @@ footer a:hover{color:#b42318}
 <script type="module">
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 const URL="https://ugqsazhpfnqiqonhvkcb.supabase.co",KEY="sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ";const sb=createClient(URL,KEY),$=id=>document.getElementById(id);$("year").textContent=new Date().getFullYear();
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const money=v=>v==null?"Fiyat sorunuz":new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(v);const listingHref=x=>"/ilan/"+String(x.title??"ilan").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+encodeURIComponent(x.listing_number);const img=k=>!k?"":(k.startsWith("firms/")||k.startsWith("listings/"))?sb.storage.from("site-images").getPublicUrl(k).data.publicUrl:"";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const money=v=>v==null?"Fiyat sorunuz":new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(v);const listingHref=x=>{if(!x?.listing_number)return "/marketplace/?q="+encodeURIComponent(x?.title||"");return "/ilan/"+String(x.title??"ilan").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+encodeURIComponent(x.listing_number)+"/";};const img=k=>!k?"":(k.startsWith("firms/")||k.startsWith("listings/"))?sb.storage.from("site-images").getPublicUrl(k).data.publicUrl:"";
 async function init(){const [cats,brands,latest,firmCities]=await Promise.all([
 sb.from("categories").select("id,name,slug").eq("is_active",true).order("sort_order"),
 sb.from("vehicle_brands").select("id,name,slug").eq("is_active",true).order("name"),
@@ -312,7 +312,7 @@ $("specialShelves").innerHTML=special.map((x,i)=>'<div class="shelf-section"><di
 await Promise.all(special.map(async(x,i)=>{
  const {data,error}=await sb.rpc("search_marketplace_listings",{p_query:null,p_category_id:Number(x.id),p_part_type:null,p_brand_ids:null,p_model_ids:null,p_province:null,p_district:null,p_fuel_type:null,p_min_price:null,p_max_price:null,p_sort:"new",p_limit:4,p_offset:0});if(error)throw error;
  const ids=(data||[]).map(y=>y.listing_id);if(!ids.length){$("shelf-"+i).innerHTML='<div class="small">Bu kategoride henüz ilan yok.</div>';return;}
- const {data:rows,error:rowError}=await sb.from("listings").select("id,title,price_try,part_type,province,firm_id").in("id",ids);if(rowError)throw rowError;
+ const {data:rows,error:rowError}=await sb.from("listings").select("id,title,listing_number,price_try,part_type,province,firm_id").in("id",ids);if(rowError)throw rowError;
  const map=new Map((rows||[]).map(y=>[y.id,y]));await cards(ids.map(id=>map.get(id)).filter(Boolean),"shelf-"+i);
 }));
 }
