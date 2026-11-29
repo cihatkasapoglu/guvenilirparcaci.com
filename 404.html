@@ -5,7 +5,7 @@
 (function(){
   var path;
   try { path=decodeURIComponent(location.pathname); } catch(e) { path=location.pathname; }
-  var seo=path.match(/^\\/ilan\\/(.+-\\d{7})\\/?$/);
+  var seo=path.match(/^\/ilan\/(.+-\d{7})\/?$/);
   if(seo){
     var page="/ilan/"+seo[1]+"/index.html";
     fetch(page).then(function(r){if(!r.ok)throw new Error("page-not-found");return r.text();}).then(function(html){document.open();document.write(html);document.close();}).catch(function(){document.title="İlan bulunamadı | Güvenilir Parçacı";document.body.innerHTML='<main style="font:16px Arial,sans-serif;max-width:520px;margin:10vh auto;padding:24px"><h1>İlan şu anda açılamıyor</h1><p>İlan sayfası henüz oluşturulmamış veya adresi değişmiş olabilir.</p><a href="/marketplace/">Tüm ilanlara dön</a></main>';});
