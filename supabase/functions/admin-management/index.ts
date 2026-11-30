@@ -138,6 +138,27 @@ Deno.serve(async (req) => {
       return json({ success: true, complaint });
     }
 
+    if (action === "get_bank_transfer_info") {
+      const { data, error } = await admin.from("site_settings").select("setting_value")
+        .eq("setting_key", "bank_transfer_info").maybeSingle();
+      if (error) return json({ error: "Banka hesap bilgileri alınamadı." }, 500);
+      const values = data?.setting_value ?? {};
+      return json({ success: true, accountHolder: String(values.account_holder ?? ""),
+        iban: String(values.iban ?? "") });
+    }
+
+    if (action === "set_bank_transfer_info") {
+      const accountHolder = typeof body.accountHolder === "string" ? body.accountHolder.trim().slice(0, 120) : "";
+      const iban = typeof body.iban === "string" ? body.iban.replace(/\s+/g, "").toUpperCase().slice(0, 34) : "";
+      if (accountHolder.length < 2 || !/^TR[0-9]{24}$/.test(iban)) return json({ error: "Hesap sahibi veya IBAN bilgisi geçersiz." }, 400);
+      const { error } = await admin.from("site_settings").upsert({ setting_key: "bank_transfer_info",
+        setting_value: { account_holder: accountHolder, iban } }, { onConflict: "setting_key" });
+      if (error) return json({ error: "Banka hesap bilgileri kaydedilemedi." }, 400);
+      await admin.from("admin_logs").insert({ admin_user_id: user.id, action: "bank_transfer_info_updated",
+        target_type: "site_setting", target_id: "bank_transfer_info", details: { account_holder: accountHolder, iban_last4: iban.slice(-4) } });
+      return json({ success: true });
+    }
+
     if (action === "get_featured_settings") {
       const { data, error } = await admin.from("site_settings")
         .select("setting_key,setting_value")
