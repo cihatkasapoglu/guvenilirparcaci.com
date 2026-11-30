@@ -81,7 +81,7 @@ function makePage(l, firm, category, subcategory, photos, compat, brandIdsByName
   const phoneDisplay = phoneDigits.length === 10 ? "+90 " + phoneDigits.slice(0,3) + " " + phoneDigits.slice(3,6) + " " + phoneDigits.slice(6,8) + " " + phoneDigits.slice(8) : (phone ? "+" + (phone.startsWith("90") ? phone : "90" + phone) : "");
   const wa = waNumber((firm && firm.whatsapp) || (firm && firm.phone));
   const firmLogo = publicImage(firm && firm.logo_object_key);
-  const firmStoreUrl = firm && firm.slug ? "/marketplace/firma.html?slug=" + encodeURIComponent(firm.slug) : "";
+  const firmStoreUrl = firm && firm.slug ? "/" + encodeURIComponent(firm.slug) : "";
   const listingProvince = locationLabel(l.province, provinceNames);
   const listingDistrict = locationLabel(l.district, districtNames);
   const firmProvince = locationLabel(firm && firm.province, provinceNames);
