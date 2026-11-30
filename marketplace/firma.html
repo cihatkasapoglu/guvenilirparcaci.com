@@ -18,6 +18,7 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 const sb=createClient("https://ugqsazhpfnqiqonhvkcb.supabase.co","sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ"),requestedSlug=(location.pathname.replace(/^\/|\/$/g,"").startsWith("marketplace/")?new URLSearchParams(location.search).get("slug"):location.pathname.replace(/^\/|\/$/g,""))||new URLSearchParams(location.search).get("slug"),slug=({"g-venilir-par-aci-test-firmasi":"cihat-hyundai","yedekparcajet-com":"yedekparcajet"}[requestedSlug]||requestedSlug),$=id=>document.getElementById(id),PAGE_SIZE=12;
 let firm=null,page=0,total=0;
+if(new URLSearchParams(location.search).get("pretty")==="1" && requestedSlug){history.replaceState(null,"","/"+encodeURIComponent(slug)+"/");}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const locationCache=new Map();
 async function resolveLocation(province,district){
