@@ -25,7 +25,7 @@
 <button data-kind="payments" class="active">Ödeme bildirimleri</button><button data-kind="firms">Firmalar</button><button data-kind="listings">İlanlar</button><button data-kind="complaints">Şikâyetler</button><button data-kind="packages">Paketler</button><button data-kind="featured">Öne çıkarılanlar</button><button data-kind="admin_logs">Yönetici kayıtları</button>
 </nav>
 <section class="panel">
-<div class="toolbar"><h2 id="sectionTitle" style="margin:0 auto 0 0">Ödeme bildirimleri</h2><button class="secondary" id="featuredSettings">Öne çıkarma fiyatı</button><button class="secondary" id="refresh">Yenile</button></div>
+<div class="toolbar"><h2 id="sectionTitle" style="margin:0 auto 0 0">Ödeme bildirimleri</h2><button class="secondary" id="featuredSettings">Öne çıkarma fiyatı</button><button class="secondary" id="bankSettings">Banka hesap bilgileri</button><button class="secondary" id="refresh">Yenile</button></div>
 <div id="message" class="notice hidden"></div><div class="tablewrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
 <div class="pager"><button class="secondary" id="prev">Önceki</button><span id="pageLabel" class="muted">1</span><button class="secondary" id="next">Sonraki</button></div>
 </section>
@@ -96,6 +96,7 @@ async function enter(){const {data:{session}}=await supabase.auth.getSession();i
 $("logout").onclick=async()=>{await supabase.auth.signOut();location.reload();};
 $("nav").onclick=e=>{const b=e.target.closest("button[data-kind]");if(!b)return;currentKind=b.dataset.kind;page=1;document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x===b));loadList();};
 $("featuredSettings").onclick=async()=>{try{const s=await api({action:"get_featured_settings"});modal("Öne çıkarma ayarları",[{name:"priceTry",label:"Ücret (TL)",type:"number",value:s.priceTry},{name:"durationDays",label:"Süre (gün)",type:"number",value:s.durationDays}],v=>api({action:"set_featured_settings",priceTry:Number(v.priceTry),durationDays:Number(v.durationDays)}));}catch(e){showMessage(e.message,true);}};
+$("bankSettings").onclick=async()=>{try{const s=await api({action:"get_bank_transfer_info"});modal("Banka hesap bilgileri",[{name:"accountHolder",label:"Hesap sahibi",value:s.accountHolder},{name:"iban",label:"IBAN",value:s.iban}],v=>api({action:"set_bank_transfer_info",accountHolder:v.accountHolder,iban:v.iban}));}catch(e){showMessage(e.message,true);}};
 $("refresh").onclick=refresh;$("prev").onclick=()=>{if(page>1){page--;loadList();}};$("next").onclick=()=>{if(page*20<total){page++;loadList();}};
 if(configured){supabase.auth.onAuthStateChange((_event,session)=>{if(session)enter();});enter();}else{$("loginMsg").textContent="Kurulum bekleniyor: Supabase URL ve anon key değerleri girilmelidir.";$("loginMsg").className="notice";}
 </script>
