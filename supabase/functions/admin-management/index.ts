@@ -63,6 +63,16 @@ Deno.serve(async (req) => {
       }});
     }
 
+    if (action === "membership_reminders") {
+      const cutoff = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const { data, error } = await admin.from("memberships")
+        .select("id,firm_id,ends_at,status,firms(name,phone,whatsapp),packages(name)")
+        .eq("status", "active").not("ends_at", "is", null)
+        .lte("ends_at", cutoff).order("ends_at", { ascending: true }).limit(500);
+      if (error) return json({ error: "Üyelik hatırlatma listesi alınamadı." }, 500);
+      return json({ success: true, data: data ?? [], total: (data ?? []).length });
+    }
+
     if (action === "list") {
       const kind = body.kind;
       let query: any;
