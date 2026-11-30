@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "membership_reminders") {
-      const cutoff = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const cutoff = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
       const { data, error } = await admin.from("memberships")
         .select("id,firm_id,ends_at,status,firms(name,phone,whatsapp),packages(name)")
         .eq("status", "active").not("ends_at", "is", null)
