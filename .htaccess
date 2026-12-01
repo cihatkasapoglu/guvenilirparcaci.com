@@ -11,6 +11,4 @@ RewriteRule ^ - [L]
 # Seller panel route
 RewriteRule ^firma-panel/?$ seller-panel/index.html [L]
 
-# Firm storefront URL: /firma-adi
-RewriteRule ^([A-Za-z0-9][A-Za-z0-9-]*)/?$ marketplace/firma.html?slug=$1 [QSA,L]
 </IfModule>
