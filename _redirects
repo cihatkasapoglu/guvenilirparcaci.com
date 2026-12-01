@@ -1,4 +1,4 @@
 # Clean public URLs
 /firma-panel /seller-panel/index.html 200
 /firma-panel/ /seller-panel/index.html 200
-/:slug /marketplace/firma.html?slug=:slug 200
+
