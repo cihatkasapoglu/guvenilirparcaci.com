@@ -196,7 +196,8 @@ function pageWithMeta(template,title,description,canonical) {
   const titleEnd = html.indexOf("</title>",titleStart);
   if (titleStart >= 0 && titleEnd >= 0) html = html.slice(0,titleStart)+"<title>"+esc(title)+"</title>"+html.slice(titleEnd+8);
   html = html.replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="'+esc(description)+'">');
-  const meta = '<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Güvenilir Parçacı"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">';
+  html = html.replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="'+esc(canonical)+'">');
+  const meta = '<meta property="og:type" content="website"><meta property="og:site_name" content="Güvenilir Parçacı"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">';
   return html.replace("</head>",meta+"</head>");
 }
 function makeFirmPage(firm) {
@@ -223,7 +224,7 @@ function makeBrandPage(brand) {
 }
 function makeModelPage(model) {
   const brandName = brandMap.get(String(model.brand_id))||"";
-  const slug = slugify(brandName+"-"+model.name);
+  const slug = slugify(brandName+"-"+model.name)+"-"+model.id;
   const title = brandName+" "+model.name+" Yedek Parça İlanları | Güvenilir Parçacı";
   const description = title+" için sıfır ve çıkma, uyumlu yedek parça ilanlarını inceleyin.";
   let html = pageWithMeta(modelTemplate,title,description,SITE+"/model/"+slug+"/");
@@ -284,8 +285,9 @@ for (const firm of firms) {
 }
 console.log("Firma mağaza sayfaları üretildi: "+storeBlocks.length);
 
-const activeBrands = brands.filter(x=>x.is_active!==false && x.slug);
-const activeBrandIds = new Set(activeBrands.map(x=>String(x.id)));
+const activeBrandRows = brands.filter(x=>x.is_active!==false && x.slug);
+const activeBrands = [...new Map(activeBrandRows.map(x=>[String(x.slug),x])).values()];
+const activeBrandIds = new Set(activeBrandRows.map(x=>String(x.id)));
 const activeModels = models.filter(x=>x.is_active!==false && activeBrandIds.has(String(x.brand_id)));
 for (const [rootName,items,markerName,slugOf,makePage,blocks,kind] of [
   ["marka",activeBrands,".gp-generated-brand-page",x=>String(x.slug||""),makeBrandPage,brandBlocks,"marka"],
@@ -322,7 +324,7 @@ console.log("Marka sayfaları üretildi: "+brandBlocks.length+"; model sayfalar�
 
 const sitemapPath=path.join(process.cwd(),"sitemap.xml");
 const oldSitemap=await fs.readFile(sitemapPath,"utf8");
-const staticBlocks=[...oldSitemap.matchAll(/<url>[\s\S]*?<\/url>/g)].map(x=>x[0]).filter(x=>!/<loc>https:\/\/guvenilirparcaci\.com\/ilan\//.test(x));
+const staticBlocks=[...oldSitemap.matchAll(/<url>[\\s\\S]*?<\\/url>/g)].map(x=>x[0]).filter(x=>{const loc=x.match(/<loc>(.*?)<\\/loc>/)?.[1]||"";let pathname="";try{pathname=new URL(loc).pathname;}catch{return false;}return !/^\\/(ilan|marka|model)\\//.test(pathname)&&!firmSlugs.has(pathname.replace(/^\\/|\\/$/g,""));});
 const dynamicBlocks=[];
 for(const l of listings){
   if(!l.listing_number||!l.title)continue;
