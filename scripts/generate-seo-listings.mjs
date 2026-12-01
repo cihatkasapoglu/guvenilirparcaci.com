@@ -218,6 +218,7 @@ for(const x of compatRows){const id=String(x.listing_id);const model=modelMap.ge
 await fs.mkdir(OUT,{recursive:true});
 for(const item of await fs.readdir(OUT,{withFileTypes:true})){if(item.isDirectory()&&/-\d{7}$/.test(item.name))await fs.rm(path.join(OUT,item.name),{recursive:true,force:true});}
 
+const storeBlocks=[];
 const firmSlugs = new Set(firms.map(x=>String(x.slug||"").trim()).filter(Boolean));
 const siteRoot = process.cwd();
 for (const item of await fs.readdir(siteRoot,{withFileTypes:true})) {
@@ -257,7 +258,6 @@ const sitemapPath=path.join(process.cwd(),"sitemap.xml");
 const oldSitemap=await fs.readFile(sitemapPath,"utf8");
 const staticBlocks=[...oldSitemap.matchAll(/<url>[\s\S]*?<\/url>/g)].map(x=>x[0]).filter(x=>!/<loc>https:\/\/guvenilirparcaci\.com\/ilan\//.test(x));
 const dynamicBlocks=[];
-const storeBlocks=[];
 for(const l of listings){
   if(!l.listing_number||!l.title)continue;
   const slug=slugify(l.title)+"-"+l.listing_number;
