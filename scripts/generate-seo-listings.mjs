@@ -196,7 +196,10 @@ function makeFirmPage(firm) {
   const canonical = SITE + "/" + slug + "/";
   const logo = publicImage(firm.logo_object_key);
   let html = storeTemplate
-    .replace(/<title>[\\s\\S]*?<\\/title>/, "<title>"+esc(title)+"</title>")
+  let html = storeTemplate;
+  const titleStart = html.indexOf("<title>");
+  const titleEnd = html.indexOf("</title>",titleStart);
+  if (titleStart >= 0 && titleEnd >= 0) html = html.slice(0,titleStart)+"<title>"+esc(title)+"</title>"+html.slice(titleEnd+8);
     .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="'+esc(description)+'">');
   const meta = '<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Güvenilir Parçacı"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(logo?'<meta property="og:image" content="'+esc(logo)+'">':"");
   html = html.replace("</head>", meta+"</head>");
@@ -265,7 +268,7 @@ for(const l of listings){
   const modified=l.updated_at||l.published_at;
   dynamicBlocks.push("<url><loc>"+SITE+"/ilan/"+slug+"/</loc>"+(modified?"<lastmod>"+new Date(modified).toISOString().slice(0,10)+"</lastmod>":"")+"<changefreq>daily</changefreq><priority>0.8</priority></url>");
 }
-const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  '+[...staticBlocks,...dynamicBlocks].join("\n  ")+'\n</urlset>\n';
+const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  '+[...staticBlocks,...storeBlocks,...dynamicBlocks].join("\n  ")+'\n</urlset>\n';
 await fs.writeFile(sitemapPath,sitemap,"utf8");
 console.log("SEO ilan sayfaları üretildi: "+dynamicBlocks.length);
 
