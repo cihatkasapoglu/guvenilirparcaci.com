@@ -183,11 +183,22 @@ const [listings,images,compatRows,firms,categories,subcategories,models,brands] 
   table("public_firm_directory",{select:"id,name,slug,phone,whatsapp,province,district,address,description,logo_object_key"}),
   table("categories",{select:"id,name,slug"}),
   table("subcategories",{select:"id,name,category_id"}),
-  table("vehicle_models",{select:"id,name,brand_id"}),
-  table("vehicle_brands",{select:"id,name"})
+  table("vehicle_models",{select:"id,name,brand_id,slug,is_active"}),
+  table("vehicle_brands",{select:"id,name,slug,is_active"})
 ]);
 const firmMap=new Map(firms.map(x=>[String(x.id),x]));
 const storeTemplate = await fs.readFile(path.join(process.cwd(),"marketplace","firma.html"),"utf8");
+const brandTemplate = await fs.readFile(path.join(process.cwd(),"marketplace","marka.html"),"utf8");
+const modelTemplate = await fs.readFile(path.join(process.cwd(),"marketplace","model.html"),"utf8");
+function pageWithMeta(template,title,description,canonical) {
+  let html = template;
+  const titleStart = html.indexOf("<title>");
+  const titleEnd = html.indexOf("</title>",titleStart);
+  if (titleStart >= 0 && titleEnd >= 0) html = html.slice(0,titleStart)+"<title>"+esc(title)+"</title>"+html.slice(titleEnd+8);
+  html = html.replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="'+esc(description)+'">');
+  const meta = '<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Güvenilir Parçacı"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">';
+  return html.replace("</head>",meta+"</head>");
+}
 function makeFirmPage(firm) {
   const slug = String(firm.slug || "");
   const title = String(firm.name || "Yedek Parça Firması") + " | Güvenilir Parçacı";
@@ -202,6 +213,23 @@ function makeFirmPage(firm) {
   html = html.replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="'+esc(description)+'">');
   const meta = '<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Güvenilir Parçacı"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(logo?'<meta property="og:image" content="'+esc(logo)+'">':"");
   html = html.replace("</head>", meta+"</head>");
+  return html;
+}
+function makeBrandPage(brand) {
+  const slug = String(brand.slug||"");
+  const title = String(brand.name||"Araç Markası")+" Yedek Parça İlanları | Güvenilir Parçacı";
+  const description = String(brand.name||"Araç markası")+" marka araçlar için sıfır ve çıkma yedek parça ilanlarını ve uyumlu modelleri keşfedin.";
+  return pageWithMeta(brandTemplate,title,description,SITE+"/marka/"+slug+"/");
+}
+function makeModelPage(model) {
+  const brandName = brandMap.get(String(model.brand_id))||"";
+  const slug = slugify(brandName+"-"+model.name);
+  const title = brandName+" "+model.name+" Yedek Parça İlanları | Güvenilir Parçacı";
+  const description = title+" için sıfır ve çıkma, uyumlu yedek parça ilanlarını inceleyin.";
+  let html = pageWithMeta(modelTemplate,title,description,SITE+"/model/"+slug+"/");
+  const declaration = 'modelId=params.get("id"),slug=params.get("slug")||(location.pathname.split("/").filter(Boolean).pop()||null)';
+  if (!html.includes(declaration)) throw new Error("Model sayfası kimlik alanı bulunamadı.");
+  html = html.replace(declaration,'modelId="'+String(model.id)+'",slug=null');
   return html;
 }
 
@@ -219,6 +247,8 @@ await fs.mkdir(OUT,{recursive:true});
 for(const item of await fs.readdir(OUT,{withFileTypes:true})){if(item.isDirectory()&&/-\d{7}$/.test(item.name))await fs.rm(path.join(OUT,item.name),{recursive:true,force:true});}
 
 const storeBlocks=[];
+const brandBlocks=[];
+const modelBlocks=[];
 const firmSlugs = new Set(firms.map(x=>String(x.slug||"").trim()).filter(Boolean));
 const siteRoot = process.cwd();
 for (const item of await fs.readdir(siteRoot,{withFileTypes:true})) {
@@ -254,6 +284,41 @@ for (const firm of firms) {
 }
 console.log("Firma mağaza sayfaları üretildi: "+storeBlocks.length);
 
+const activeBrands = brands.filter(x=>x.is_active!==false && x.slug);
+const activeModels = models.filter(x=>x.is_active!==false && brandMap.has(String(x.brand_id)));
+for (const [rootName,items,markerName,slugOf,makePage,blocks,kind] of [
+  ["marka",activeBrands,".gp-generated-brand-page",x=>String(x.slug||""),makeBrandPage,brandBlocks,"marka"],
+  ["model",activeModels,".gp-generated-model-page",x=>slugify((brandMap.get(String(x.brand_id))||"")+"-"+x.name),makeModelPage,modelBlocks,"model"]
+]) {
+  const root = path.join(siteRoot,rootName);
+  await fs.mkdir(root,{recursive:true});
+  const valid = new Set(items.map(slugOf));
+  for (const item of await fs.readdir(root,{withFileTypes:true})) {
+    if (!item.isDirectory()) continue;
+    try {
+      await fs.access(path.join(root,item.name,markerName));
+      if (!valid.has(item.name)) await fs.rm(path.join(root,item.name),{recursive:true,force:true});
+    } catch {}
+  }
+  for (const item of items) {
+    const slug = slugOf(item);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Geçersiz "+kind+" adresi: "+slug);
+    const folder = path.join(root,slug);
+    let exists = false;
+    try { await fs.access(folder); exists = true; } catch {}
+    if (exists) {
+      let marked = false;
+      try { await fs.access(path.join(folder,markerName)); marked = true; } catch {}
+      if (!marked) throw new Error(kind+" URL klasörü mevcut bir sayfayla çakışıyor: /"+rootName+"/"+slug+"/");
+    }
+    await fs.mkdir(folder,{recursive:true});
+    await fs.writeFile(path.join(folder,"index.html"),makePage(item),"utf8");
+    await fs.writeFile(path.join(folder,markerName),"generated\\n","utf8");
+    blocks.push("<url><loc>"+SITE+"/"+rootName+"/"+slug+"/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>");
+  }
+}
+console.log("Marka sayfaları üretildi: "+brandBlocks.length+"; model sayfaları üretildi: "+modelBlocks.length);
+
 const sitemapPath=path.join(process.cwd(),"sitemap.xml");
 const oldSitemap=await fs.readFile(sitemapPath,"utf8");
 const staticBlocks=[...oldSitemap.matchAll(/<url>[\s\S]*?<\/url>/g)].map(x=>x[0]).filter(x=>!/<loc>https:\/\/guvenilirparcaci\.com\/ilan\//.test(x));
@@ -267,7 +332,7 @@ for(const l of listings){
   const modified=l.updated_at||l.published_at;
   dynamicBlocks.push("<url><loc>"+SITE+"/ilan/"+slug+"/</loc>"+(modified?"<lastmod>"+new Date(modified).toISOString().slice(0,10)+"</lastmod>":"")+"<changefreq>daily</changefreq><priority>0.8</priority></url>");
 }
-const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  '+[...staticBlocks,...storeBlocks,...dynamicBlocks].join("\n  ")+'\n</urlset>\n';
+const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  '+[...staticBlocks,...storeBlocks,...brandBlocks,...modelBlocks,...dynamicBlocks].join("\n  ")+'\n</urlset>\n';
 await fs.writeFile(sitemapPath,sitemap,"utf8");
 console.log("SEO ilan sayfaları üretildi: "+dynamicBlocks.length);
 
