@@ -200,7 +200,7 @@ function makeFirmPage(firm) {
   const titleStart = html.indexOf("<title>");
   const titleEnd = html.indexOf("</title>",titleStart);
   if (titleStart >= 0 && titleEnd >= 0) html = html.slice(0,titleStart)+"<title>"+esc(title)+"</title>"+html.slice(titleEnd+8);
-    .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="'+esc(description)+'">');
+  html = html.replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="'+esc(description)+'">');
   const meta = '<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Güvenilir Parçacı"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(logo?'<meta property="og:image" content="'+esc(logo)+'">':"");
   html = html.replace("</head>", meta+"</head>");
   return html;
