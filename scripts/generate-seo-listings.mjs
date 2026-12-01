@@ -291,7 +291,7 @@ const activeBrandIds = new Set(activeBrandRows.map(x=>String(x.id)));
 const activeModels = models.filter(x=>x.is_active!==false && activeBrandIds.has(String(x.brand_id)));
 for (const [rootName,items,markerName,slugOf,makePage,blocks,kind] of [
   ["marka",activeBrands,".gp-generated-brand-page",x=>String(x.slug||""),makeBrandPage,brandBlocks,"marka"],
-  ["model",activeModels,".gp-generated-model-page",x=>slugify((brandMap.get(String(x.brand_id))||"")+"-"+x.name),makeModelPage,modelBlocks,"model"]
+  ["model",activeModels,".gp-generated-model-page",x=>slugify((brandMap.get(String(x.brand_id))||"")+"-"+x.name)+"-"+x.id,makeModelPage,modelBlocks,"model"]
 ]) {
   const root = path.join(siteRoot,rootName);
   await fs.mkdir(root,{recursive:true});
