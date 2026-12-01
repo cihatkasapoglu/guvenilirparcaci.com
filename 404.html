@@ -23,14 +23,6 @@
     fetch(page).then(function(r){if(!r.ok)throw new Error("page-not-found");return r.text();}).then(function(html){document.open();document.write(html);document.close();}).catch(function(){document.title="İlan bulunamadı | Güvenilir Parçacı";document.body.innerHTML='<main style="font:16px Arial,sans-serif;max-width:520px;margin:10vh auto;padding:24px"><h1>İlan şu anda açılamıyor</h1><p>İlan sayfası henüz oluşturulmamış veya adresi değişmiş olabilir.</p><a href="/marketplace/">Tüm ilanlara dön</a></main>';});
     return;
   }
-  // Tek parçalı kök adresleri firma mağazası olarak aç.
-  var storeSlug=path;
-  if(storeSlug.charAt(0)==="/") storeSlug=storeSlug.slice(1);
-  if(storeSlug.charAt(storeSlug.length-1)==="/") storeSlug=storeSlug.slice(0,-1);
-  if(storeSlug && storeSlug.indexOf("/")===-1 && storeSlug.indexOf(".")===-1){
-    location.replace("/marketplace/firma.html?slug="+encodeURIComponent(storeSlug)+"&pretty=1");
-    return;
-  }
   document.title="Sayfa bulunamadı | Güvenilir Parçacı";
   document.body.innerHTML='<main style="font:16px Arial,sans-serif;max-width:520px;margin:10vh auto;padding:24px"><h1>Sayfa bulunamadı</h1><p>Aradığınız sayfa bulunamadı veya adres değişmiş olabilir.</p><a href="/">Ana sayfaya dön</a></main>';
 })();
