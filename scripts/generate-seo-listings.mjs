@@ -195,7 +195,6 @@ function makeFirmPage(firm) {
   const description = (String(firm.name || "Yedek parça firması") + " firmasının " + (place ? place + " " : "") + "sıfır ve çıkma yedek parça ilanlarını, telefon ve WhatsApp iletişim bilgilerini inceleyin.").slice(0,155);
   const canonical = SITE + "/" + slug + "/";
   const logo = publicImage(firm.logo_object_key);
-  let html = storeTemplate
   let html = storeTemplate;
   const titleStart = html.indexOf("<title>");
   const titleEnd = html.indexOf("</title>",titleStart);
