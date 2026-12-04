@@ -123,7 +123,13 @@ async function results(){
   modelMap=new Map((m||[]).map(x=>[x.id,(bm.get(x.brand_id)||"")+" "+x.name]));
  }
  for(const x of compat.data||[]){const a=compatMap.get(x.listing_id)||[];a.push(modelMap.get(x.vehicle_model_id));compatMap.set(x.listing_id,a);}
- const locationMap=new Map();await Promise.all(data.map(async x=>locationMap.set(x.id,await resolveLocation(x.province,x.district))));$("results").innerHTML=data.map(x=>{const f=firmMap.get(x.firm_id),loc=locationMap.get(x.id)||{province:x.province,district:x.district},key=imageMap.get(x.id),url=key&&imgUrl(key),models=(compatMap.get(x.id)||[]).filter(Boolean).slice(0,2).join(", ");return '<a class="item" href="'+listingHref(x)+'">'+(url?'<img loading="lazy" decoding="async" width="320" height="180" src="'+esc(url)+'" alt="'+esc(x.title)+'">':'<div class="noimg">Fotoğraf yok</div>')+(x.is_featured?'<span class="featured">ÖNE ÇIKAN</span>':"")+'<div class="info"><div class="title">'+esc(x.title)+'</div><div class="price">'+money(x.price_try)+'</div><span class="pill">'+(x.part_type==="new"?"Sıfır parça":"Çıkma parça")+'</span><div class="small">'+esc(models)+'<br>'+esc(loc.province)+(loc.district?" / "+esc(loc.district):"")+'<br>'+esc(f?.name||"Firma")+'</div></div></a>';}).join("");
+ $("results").innerHTML=data.map(x=>{const f=firmMap.get(x.firm_id),key=imageMap.get(x.id),url=key&&imgUrl(key),models=(compatMap.get(x.id)||[]).filter(Boolean).slice(0,2).join(", ");return '<a class="item" href="'+listingHref(x)+'">'+(url?'<img loading="lazy" decoding="async" width="320" height="180" src="'+esc(url)+'" alt="'+esc(x.title)+'">':'<div class="noimg">Fotoğraf yok</div>')+(x.is_featured?'<span class="featured">ÖNE ÇIKAN</span>':"")+'<div class="info"><div class="title">'+esc(x.title)+'</div><div class="price">'+money(x.price_try)+'</div><span class="pill">'+(x.part_type==="new"?"Sıfır parça":"Çıkma parça")+'</span><div class="small">'+esc(models)+'<br><span class="listing-location" data-listing-id="'+esc(x.id)+'">'+esc(x.province)+(x.district?" / "+esc(x.district):"")+'</span><br>'+esc(f?.name||"Firma")+'</div></div></a>';}).join("");
+ const locationNodes=new Map([...document.querySelectorAll(".listing-location")].map(el=>[el.dataset.listingId,el]));
+ Promise.all(data.map(async x=>{
+  const loc=await resolveLocation(x.province,x.district);
+  const el=locationNodes.get(String(x.id));
+  if(el)el.textContent=loc.province+(loc.district?" / "+loc.district:"");
+ }));
  $("count").textContent=total.toLocaleString("tr-TR")+" ilan";
  $("status").textContent=$("q").value.trim()?"Arama; başlık, araç uyumluluğu, motor kodu, OEM ve açıklama alanları birlikte değerlendirilerek sıralandı.":"";
  const pages=Math.ceil(total/perPage),startPage=Math.max(0,Math.min(page-3,pages-8)),endPage=Math.min(pages,startPage+8);
