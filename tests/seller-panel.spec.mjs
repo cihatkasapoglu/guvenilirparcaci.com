@@ -89,7 +89,7 @@ try {
     await page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({status:200,contentType:"application/javascript",body:mockModule}));
     await page.route("https://ugqsazhpfnqiqonhvkcb.supabase.co/functions/v1/**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true})}));
     await page.goto("http://127.0.0.1:4173/?case="+scenario);
-    await page.waitForFunction(() => document.querySelector("#app") && !document.querySelector("#app").classList.contains("hidden") && document.querySelector("#activeCount")?.textContent === "3", null, {timeout:15000});
+    try { await page.waitForFunction(() => document.querySelector("#app") && !document.querySelector("#app").classList.contains("hidden") && document.querySelector("#activeCount")?.textContent === "3", null, {timeout:15000}); } catch (error) { const state = await page.evaluate(() => ({message:document.querySelector("#message")?.textContent, login:document.querySelector("#login")?.textContent?.slice(0,400), appVisible:!document.querySelector("#app")?.classList.contains("hidden"), active:document.querySelector("#activeCount")?.textContent})); throw new Error("Panel yüklenemedi: "+JSON.stringify({state,errors,browserLogs})+" | "+error.message); }
     const actual = await page.evaluate(() => ({
       count:document.querySelector("#activeCount").textContent,
       quota:document.querySelector("#quotaText").textContent,
