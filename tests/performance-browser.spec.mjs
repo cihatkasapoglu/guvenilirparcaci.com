@@ -26,7 +26,7 @@ export function createClient() {
     gte(){return this;} lt(){return this;} lte(){return this;} order(){return this;}
     limit(){return this;} range(){return this;} in(){return this;} not(){return this;}
     is(){return this;} ilike(){return this;} or(){return this;}
-    then(resolve,reject){return Promise.resolve({data:fixtures[this.table]||[],error:null}).then(resolve,reject);}
+    then(resolve,reject){const delay=new URLSearchParams(window.location.search).has("delayMetadata")&&["listing_images","public_firm_directory"].includes(this.table)?1800:0;return new Promise(done=>setTimeout(done,delay)).then(()=>({data:fixtures[this.table]||[],error:null})).then(resolve,reject);}
     maybeSingle(){return Promise.resolve({data:(fixtures[this.table]||[])[0]||null,error:null});}
     single(){return this.maybeSingle();}
   }
@@ -79,4 +79,24 @@ test("marketplace results render before delayed province/district lookups",async
   await expect(page.locator("#results .item").first()).toBeVisible({timeout:2500});
   expect(Date.now()-started).toBeLessThan(2500);
   expect(await page.locator("#results .item").count()).toBeGreaterThan(0);
+});
+
+test("homepage cards currently wait for image and firm metadata queries",async({page})=>{
+  await preparePage(page);const started=Date.now();
+  await page.goto("http://127.0.0.1:4173/?delayMetadata=1",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#latest .item").first()).toBeVisible({timeout:4000});
+  const elapsed=Date.now()-started;
+  console.log("HOMEPAGE metadata-query delay observed:",elapsed,"ms");
+  expect(elapsed).toBeGreaterThanOrEqual(1500);
+  expect(elapsed).toBeLessThan(4000);
+});
+
+test("marketplace cards currently wait for image and firm metadata queries",async({page})=>{
+  await preparePage(page);const started=Date.now();
+  await page.goto("http://127.0.0.1:4173/marketplace/?delayMetadata=1",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#results .item").first()).toBeVisible({timeout:4000});
+  const elapsed=Date.now()-started;
+  console.log("MARKETPLACE metadata-query delay observed:",elapsed,"ms");
+  expect(elapsed).toBeGreaterThanOrEqual(1500);
+  expect(elapsed).toBeLessThan(4000);
 });
