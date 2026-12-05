@@ -5,6 +5,7 @@ on:
     branches:
       - performance/decouple-listing-card-render
       - fix/homepage-independent-data-loading
+      - fix/homepage-province-map-initialization
     paths:
       - "index.html"
       - "marketplace/index.html"
