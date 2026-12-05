@@ -7,11 +7,25 @@ const market = fs.readFileSync("marketplace/index.html", "utf8");
 const homeScript = [...home.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)][0]?.[1] || "";
 const marketScript = [...market.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)][0]?.[1] || "";
 
-test("homepage requests latest listings independently and renders before catalog completion", () => {
+test("homepage renders latest listings without waiting for catalogs", () => {
   assert.match(homeScript, /const latestPromise=sb\.from\("listings"\)/);
   assert.match(homeScript, /const catsPromise=sb\.from\("categories"\)/);
   assert.match(homeScript, /const brandsPromise=sb\.from\("vehicle_brands"\)/);
-  assert.ok(homeScript.indexOf('await cards(latest.data||[],"latest")') < homeScript.indexOf("await Promise.all([catsPromise,brandsPromise])"));
+  assert.ok(homeScript.indexOf('await cards(latest.data||[],"latest")') < homeScript.indexOf("const [catsResult,brandsResult]"));
+});
+
+test("homepage category and brand failures are isolated", () => {
+  assert.match(homeScript, /catsPromise\.then\(result=>\(\{result\}\)\)\.catch\(error=>\(\{error\}\)\)/);
+  assert.match(homeScript, /brandsPromise\.then\(result=>\(\{result\}\)\)\.catch\(error=>\(\{error\}\)\)/);
+  assert.match(homeScript, /Ana sayfa kategorileri yüklenemedi/);
+  assert.match(homeScript, /Ana sayfa markaları yüklenemedi/);
+  assert.match(homeScript, /Kategori vitrin ilanları yüklenemedi/);
+});
+
+test("vehicle brands page uses the configured public Supabase endpoint", () => {
+  const brandsPage = fs.readFileSync("marketplace/markalar.html", "utf8");
+  assert.match(brandsPage, /https:\/\/ugqsazhpfnqiqonhvkcb\.supabase\.co/);
+  assert.doesNotMatch(brandsPage, /SUPABASE_PROJECT_URL_BURAYA|SUPABASE_ANON_KEY_BURAYA/);
 });
 
 test("marketplace renders result cards before featured listing lookup", () => {
