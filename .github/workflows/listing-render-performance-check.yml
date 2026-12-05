@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - performance/decouple-listing-card-render
+      - fix/homepage-independent-data-loading
     paths:
       - "index.html"
       - "marketplace/index.html"
+      - "marketplace/markalar.html"
       - "tests/listing-render-order.test.mjs"
       - ".github/workflows/listing-render-performance-check.yml"
 
@@ -44,7 +46,7 @@ jobs:
                       self.active=False; self.module=False; self.parts=[]
           out=Path("/tmp/listing-module-js"); out.mkdir(exist_ok=True)
           count=0
-          for source in ["index.html","marketplace/index.html"]:
+          for source in ["index.html","marketplace/index.html","marketplace/markalar.html"]:
               parser=Extractor(); parser.feed(Path(source).read_text(encoding="utf-8"))
               for script in parser.scripts:
                   count+=1; (out/f"script-{count}.mjs").write_text(script,encoding="utf-8")
