@@ -18,7 +18,7 @@ export function createClient() {
     vehicle_brands:[{id:1,name:"Hyundai",slug:"hyundai"}],
     listings:[listing],
     public_firm_directory:[{id:"firm-1",name:"Test Firma",province:"06",district:"123"}],
-    listing_images:[], featured_listings:[], listing_vehicle_compatibilities:[], vehicle_models:[]
+    listing_images:[{listing_id:"listing-1",r2_object_key:"listings/test.webp",display_order:1}], featured_listings:[], listing_vehicle_compatibilities:[], vehicle_models:[]
   };
   class Query {
     constructor(table){this.table=table;}
@@ -81,22 +81,20 @@ test("marketplace results render before delayed province/district lookups",async
   expect(await page.locator("#results .item").count()).toBeGreaterThan(0);
 });
 
-test("homepage cards currently wait for image and firm metadata queries",async({page})=>{
+test("homepage cards render immediately and hydrate image and firm metadata later",async({page})=>{
   await preparePage(page);const started=Date.now();
   await page.goto("http://127.0.0.1:4173/?delayMetadata=1",{waitUntil:"domcontentloaded"});
-  await expect(page.locator("#latest .item").first()).toBeVisible({timeout:4000});
-  const elapsed=Date.now()-started;
-  console.log("HOMEPAGE metadata-query delay observed:",elapsed,"ms");
-  expect(elapsed).toBeGreaterThanOrEqual(1500);
-  expect(elapsed).toBeLessThan(4000);
+  await expect(page.locator("#latest .item").first()).toBeVisible({timeout:2500});
+  expect(Date.now()-started).toBeLessThan(2500);
+  await expect(page.locator("#latest .home-firm").first()).toHaveText("Test Firma",{timeout:4000});
+  await expect(page.locator("#latest .item img").first()).toBeVisible({timeout:1000});
 });
 
-test("marketplace cards currently wait for image and firm metadata queries",async({page})=>{
+test("marketplace cards render immediately and hydrate image and firm metadata later",async({page})=>{
   await preparePage(page);const started=Date.now();
   await page.goto("http://127.0.0.1:4173/marketplace/?delayMetadata=1",{waitUntil:"domcontentloaded"});
-  await expect(page.locator("#results .item").first()).toBeVisible({timeout:4000});
-  const elapsed=Date.now()-started;
-  console.log("MARKETPLACE metadata-query delay observed:",elapsed,"ms");
-  expect(elapsed).toBeGreaterThanOrEqual(1500);
-  expect(elapsed).toBeLessThan(4000);
+  await expect(page.locator("#results .item").first()).toBeVisible({timeout:2500});
+  expect(Date.now()-started).toBeLessThan(2500);
+  await expect(page.locator("#results .listing-firm").first()).toHaveText("Test Firma",{timeout:4000});
+  await expect(page.locator("#results .item img").first()).toBeVisible({timeout:1000});
 });
