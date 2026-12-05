@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "scripts": {
+    "test:performance-browser": "playwright test tests/performance-browser.spec.mjs",
+    "test:performance-compare": "playwright test tests/performance-compare.spec.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0"
+  }
+}
