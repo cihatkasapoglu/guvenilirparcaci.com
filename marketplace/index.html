@@ -103,27 +103,43 @@ async function results(){
  const featuredIds=new Set((featuredRows||[]).map(x=>x.listing_id));
  data.sort((a,b)=>Number(featuredIds.has(b.id))-Number(featuredIds.has(a.id)));
  data.forEach(x=>x.is_featured=featuredIds.has(x.id));
+ $("results").innerHTML=data.map(x=>'<a class="item" data-listing-card="'+esc(x.id)+'" href="'+listingHref(x)+'"><div class="noimg listing-card-media">Fotoğraf yükleniyor…</div>'+(x.is_featured?'<span class="featured">ÖNE ÇIKAN</span>':"")+'<div class="info"><div class="title">'+esc(x.title)+'</div><div class="price">'+money(x.price_try)+'</div><span class="pill">'+(x.part_type==="new"?"Sıfır parça":"Çıkma parça")+'</span><div class="small"><span class="listing-models"></span><br><span class="listing-location" data-listing-id="'+esc(x.id)+'">'+esc(x.province)+(x.district?" / "+esc(x.district):"")+'</span><br><span class="listing-firm">Firma</span></div></div></a>').join("");
+ const locationNodes=new Map([...document.querySelectorAll(".listing-location")].map(el=>[el.dataset.listingId,el]));
+ Promise.all(data.map(async x=>{
+  const loc=await resolveLocation(x.province,x.district);
+  const el=locationNodes.get(String(x.id));
+  if(el)el.textContent=loc.province+(loc.district?" / "+loc.district:"");
+ }));
  const firmIds=[...new Set(data.map(x=>x.firm_id))];
- const [images,firms,compat]=await Promise.all([
+ Promise.all([
   sb.from("listing_images").select("listing_id,r2_object_key,display_order").in("listing_id",ids).order("display_order"),
   sb.from("public_firm_directory").select("id,name,province,district").in("id",firmIds),
   sb.from("listing_vehicle_compatibilities").select("listing_id,vehicle_model_id,year_from,year_to").in("listing_id",ids)
- ]);
- if(images.error||firms.error||compat.error)throw images.error||firms.error||compat.error;
- const firmMap=new Map((firms.data||[]).map(x=>[x.id,x])),imageMap=new Map(),compatMap=new Map();
- for(const x of images.data||[])if(!x.r2_object_key.startsWith("drafts/")&&!imageMap.has(x.listing_id))imageMap.set(x.listing_id,x.r2_object_key);
- const modelIdsForCards=[...new Set((compat.data||[]).map(x=>x.vehicle_model_id))];let modelMap=new Map();
- if(modelIdsForCards.length){
-  const {data:m,error:me}=await sb.from("vehicle_models").select("id,name,brand_id").in("id",modelIdsForCards);
-  if(me)throw me;
-  const brands=[...new Set((m||[]).map(x=>x.brand_id))];
-  const {data:b,error:be}=await sb.from("vehicle_brands").select("id,name").in("id",brands);
-  if(be)throw be;
-  const bm=new Map((b||[]).map(x=>[x.id,x.name]));
-  modelMap=new Map((m||[]).map(x=>[x.id,(bm.get(x.brand_id)||"")+" "+x.name]));
- }
- for(const x of compat.data||[]){const a=compatMap.get(x.listing_id)||[];a.push(modelMap.get(x.vehicle_model_id));compatMap.set(x.listing_id,a);}
- const locationMap=new Map();await Promise.all(data.map(async x=>locationMap.set(x.id,await resolveLocation(x.province,x.district))));$("results").innerHTML=data.map(x=>{const f=firmMap.get(x.firm_id),loc=locationMap.get(x.id)||{province:x.province,district:x.district},key=imageMap.get(x.id),url=key&&imgUrl(key),models=(compatMap.get(x.id)||[]).filter(Boolean).slice(0,2).join(", ");return '<a class="item" href="'+listingHref(x)+'">'+(url?'<img loading="lazy" decoding="async" width="320" height="180" src="'+esc(url)+'" alt="'+esc(x.title)+'">':'<div class="noimg">Fotoğraf yok</div>')+(x.is_featured?'<span class="featured">ÖNE ÇIKAN</span>':"")+'<div class="info"><div class="title">'+esc(x.title)+'</div><div class="price">'+money(x.price_try)+'</div><span class="pill">'+(x.part_type==="new"?"Sıfır parça":"Çıkma parça")+'</span><div class="small">'+esc(models)+'<br>'+esc(loc.province)+(loc.district?" / "+esc(loc.district):"")+'<br>'+esc(f?.name||"Firma")+'</div></div></a>';}).join("");
+ ]).then(async([images,firms,compat])=>{
+  if(images.error||firms.error||compat.error)throw images.error||firms.error||compat.error;
+  const firmMap=new Map((firms.data||[]).map(x=>[x.id,x])),imageMap=new Map(),compatMap=new Map();
+  for(const x of images.data||[])if(x.r2_object_key&&!x.r2_object_key.startsWith("drafts/")&&!imageMap.has(x.listing_id))imageMap.set(x.listing_id,x.r2_object_key);
+  const modelIdsForCards=[...new Set((compat.data||[]).map(x=>x.vehicle_model_id))];let modelMap=new Map();
+  if(modelIdsForCards.length){
+   const {data:m,error:me}=await sb.from("vehicle_models").select("id,name,brand_id").in("id",modelIdsForCards);
+   if(me)throw me;
+   const brands=[...new Set((m||[]).map(x=>x.brand_id))];
+   const {data:b,error:be}=await sb.from("vehicle_brands").select("id,name").in("id",brands);
+   if(be)throw be;
+   const bm=new Map((b||[]).map(x=>[x.id,x.name]));
+   modelMap=new Map((m||[]).map(x=>[x.id,(bm.get(x.brand_id)||"")+" "+x.name]));
+  }
+  for(const x of compat.data||[]){const a=compatMap.get(x.listing_id)||[];a.push(modelMap.get(x.vehicle_model_id));compatMap.set(x.listing_id,a);}
+  for(const x of data){
+   const card=[...document.querySelectorAll("[data-listing-card]")].find(el=>el.dataset.listingCard===String(x.id));
+   if(!card)continue;
+   const key=imageMap.get(x.id),url=key&&imgUrl(key),media=card.querySelector(".listing-card-media");
+   if(url&&media){const image=document.createElement("img");image.loading="lazy";image.decoding="async";image.width=320;image.height=180;image.src=url;image.alt=x.title||"";media.replaceWith(image);}
+   else if(media)media.textContent="Fotoğraf yok";
+   const firm=card.querySelector(".listing-firm");if(firm)firm.textContent=firmMap.get(x.firm_id)?.name||"";
+   const models=card.querySelector(".listing-models");if(models)models.textContent=(compatMap.get(x.id)||[]).filter(Boolean).slice(0,2).join(", ");
+  }
+ }).catch(error=>console.warn("İlan kartı ek bilgileri yüklenemedi:",error));
  $("count").textContent=total.toLocaleString("tr-TR")+" ilan";
  $("status").textContent=$("q").value.trim()?"Arama; başlık, araç uyumluluğu, motor kodu, OEM ve açıklama alanları birlikte değerlendirilerek sıralandı.":"";
  const pages=Math.ceil(total/perPage),startPage=Math.max(0,Math.min(page-3,pages-8)),endPage=Math.min(pages,startPage+8);
