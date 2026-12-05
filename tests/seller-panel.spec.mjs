@@ -75,8 +75,7 @@ export function createClient() {
       onAuthStateChange: ()=>({data:{subscription:{unsubscribe(){}}}})
     },
     from: builder,
-    storage: {from:()=>({getPublicUrl:key=>({data:{publicUrl:"https://mock.invalid/"+key}}})},
-    functions: {invoke:async()=>({data:{success:true},error:null})}
+
   };
 }`;
 
