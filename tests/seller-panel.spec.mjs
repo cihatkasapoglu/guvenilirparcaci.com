@@ -6,7 +6,7 @@ import path from "node:path";
 const root = process.cwd();
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
-  const file = path.join(root, pathname === "/" ? "seller-panel/index.html" : pathname.replace(/^\\//, ""));
+  const file = path.join(root, pathname === "/" ? "seller-panel/index.html" : pathname.slice(1));
   if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404); res.end("Not found"); return;
   }
