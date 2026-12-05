@@ -85,6 +85,9 @@ try {
   for (const scenario of ["active","pending","future"]) {
     const page = await browser.newPage();
     const errors = [];
+    const browserLogs = [];
+    page.on("console", m => { if (m.type() === "error") browserLogs.push(m.text()); });
+    page.on("requestfailed", req => browserLogs.push("REQUEST FAILED "+req.url()+" "+req.failure()?.errorText));
     page.on("pageerror", e => errors.push(e.message));
     await page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({status:200,contentType:"application/javascript",body:mockModule}));
     await page.route("https://ugqsazhpfnqiqonhvkcb.supabase.co/functions/v1/**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true})}));
