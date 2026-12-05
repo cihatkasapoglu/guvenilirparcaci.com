@@ -1,0 +1,22 @@
+name: PR56 isolated performance browser tests
+
+on:
+  push:
+    branches:
+      - test/performance-pr56-browser
+
+permissions:
+  contents: read
+
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:performance-browser
