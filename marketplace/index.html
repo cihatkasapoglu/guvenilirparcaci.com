@@ -97,13 +97,21 @@ async function results(){
  if(error)throw error;
  const rowMap=new Map((rows||[]).map(x=>[x.id,x]));
  const data=ids.map(id=>rowMap.get(id)).filter(Boolean);
- const now=new Date().toISOString();
- const {data:featuredRows,error:featuredError}=await sb.from("featured_listings").select("listing_id").eq("status","active").eq("payment_status","approved").lte("starts_at",now).gt("ends_at",now).in("listing_id",ids);
- if(featuredError)throw featuredError;
- const featuredIds=new Set((featuredRows||[]).map(x=>x.listing_id));
- data.sort((a,b)=>Number(featuredIds.has(b.id))-Number(featuredIds.has(a.id)));
- data.forEach(x=>x.is_featured=featuredIds.has(x.id));
- $("results").innerHTML=data.map(x=>'<a class="item" data-listing-card="'+esc(x.id)+'" href="'+listingHref(x)+'"><div class="noimg listing-card-media">Fotoğraf yükleniyor…</div>'+(x.is_featured?'<span class="featured">ÖNE ÇIKAN</span>':"")+'<div class="info"><div class="title">'+esc(x.title)+'</div><div class="price">'+money(x.price_try)+'</div><span class="pill">'+(x.part_type==="new"?"Sıfır parça":"Çıkma parça")+'</span><div class="small"><span class="listing-models"></span><br><span class="listing-location" data-listing-id="'+esc(x.id)+'">'+esc(x.province)+(x.district?" / "+esc(x.district):"")+'</span><br><span class="listing-firm">Firma</span></div></div></a>').join("");
+ $("results").innerHTML=data.map(x=>'<a class="item" data-listing-card="'+esc(x.id)+'" href="'+listingHref(x)+'"><div class="noimg listing-card-media">Fotoğraf yükleniyor…</div><div class="info"><div class="title">'+esc(x.title)+'</div><div class="price">'+money(x.price_try)+'</div><span class="pill">'+(x.part_type==="new"?"Sıfır parça":"Çıkma parça")+'</span><div class="small"><span class="listing-models"></span><br><span class="listing-location" data-listing-id="'+esc(x.id)+'">'+esc(x.province)+(x.district?" / "+esc(x.district):"")+'</span><br><span class="listing-firm">Firma</span></div></div></a>').join("");
+ // Öne çıkan kontrolü kartların ilk çizimini bekletmez.
+ const featuredCheckTime=new Date().toISOString();
+ sb.from("featured_listings").select("listing_id").eq("status","active").eq("payment_status","approved").lte("starts_at",featuredCheckTime).gt("ends_at",featuredCheckTime).in("listing_id",ids).then(({data:featuredRows,error:featuredError})=>{
+  if(featuredError)throw featuredError;
+  const featuredIds=new Set((featuredRows||[]).map(x=>String(x.listing_id)));
+  const cards=[...$("results").querySelectorAll("[data-listing-card]")];
+  for(const card of cards){
+   if(featuredIds.has(String(card.dataset.listingCard))){
+    const flag=document.createElement("span");flag.className="featured";flag.textContent="ÖNE ÇIKAN";card.insertBefore(flag,card.firstChild);
+   }
+  }
+  cards.sort((a,b)=>Number(featuredIds.has(String(b.dataset.listingCard)))-Number(featuredIds.has(String(a.dataset.listingCard))));
+  cards.forEach(card=>$("results").appendChild(card));
+ }).catch(error=>console.warn("Öne çıkan ilan bilgileri yüklenemedi:",error));
  const locationNodes=new Map([...document.querySelectorAll(".listing-location")].map(el=>[el.dataset.listingId,el]));
  Promise.all(data.map(async x=>{
   const loc=await resolveLocation(x.province,x.district);
