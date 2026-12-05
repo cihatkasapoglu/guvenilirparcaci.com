@@ -1,0 +1,26 @@
+name: Live site speed baseline (read-only)
+
+on:
+  push:
+    branches:
+      - test/live-site-speed-baseline
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Measure public production pages
+        run: node tests/live-site-speed-baseline.cjs
