@@ -264,11 +264,17 @@ const catsPromise=sb.from("categories").select("id,name,slug").eq("is_active",tr
 const brandsPromise=sb.from("vehicle_brands").select("id,name,slug").eq("is_active",true).order("name");
 // Son ilanları katalog sorgularından bağımsız göster.
 const latest=await latestPromise;
-if(latest.error)throw latest.error;
-await cards(latest.data||[],"latest");
-const [cats,brands]=await Promise.all([catsPromise,brandsPromise]);
-if(cats.error||brands.error)throw cats.error||brands.error;
-$("categories").innerHTML=cats.data.map(x=>'<a class="cat" href="/kategori/'+encodeURIComponent(x.slug)+'/">'+esc(x.name)+'<small>Kategorideki ilanları görüntüle →</small></a>').join("");
+if(latest.error){console.error("En yeni ilanlar yüklenemedi:",latest.error);$("latest").innerHTML='<div class="small">İlanlar şu anda yüklenemiyor.</div>';}
+else await cards(latest.data||[],"latest");
+const [catsResult,brandsResult]=await Promise.all([
+ catsPromise.then(result=>({result})).catch(error=>({error})),
+ brandsPromise.then(result=>({result})).catch(error=>({error}))
+]);
+const cats=catsResult.result||{data:[],error:catsResult.error};
+const brands=brandsResult.result||{data:[],error:brandsResult.error};
+if(cats.error){console.warn("Ana sayfa kategorileri yüklenemedi:",cats.error);$("categories").innerHTML='<div class="small">Kategoriler şu anda yüklenemiyor.</div>';}
+else $("categories").innerHTML=(cats.data||[]).map(x=>'<a class="cat" href="/kategori/'+encodeURIComponent(x.slug)+'/">'+esc(x.name)+'<small>Kategorideki ilanları görüntüle →</small></a>').join("");
+if(brands.error){console.warn("Ana sayfa markaları yüklenemedi:",brands.error);$("brands").innerHTML='<span class="small">Markalar şu anda yüklenemiyor.</span>';$("heroBrand").innerHTML='<option value="">Markalar yüklenemiyor</option>';} 
 const normalizedBrands=new Map();
 for(const x of brands.data||[]){
  const name=String(x.name||"").trim().replace(/\s*\((?:binek(?: araç)?|ticari(?: araç)?|kamyon|kamyonet|otobüs|minibüs|ağır ticari|hafif ticari|ağır vasıta|tır|çekici)\)\s*$/i,"").replace(/\s+(?:binek(?: araç)?|ticari(?: araç)?|kamyon|kamyonet|otobüs|minibüs|ağır ticari|hafif ticari|ağır vasıta|tır|çekici)$/i,"").trim();
@@ -305,7 +311,7 @@ $("heroVehicleSearch").addEventListener("submit",e=>{
  }
  location.href="/marketplace/?"+params.toString();
 });
-$("brands").innerHTML=homeBrandGroups.slice(0,18).map(x=>'<a href="/marketplace/?brand_id='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>').join("");
+if(!brands.error)$("brands").innerHTML=homeBrandGroups.slice(0,18).map(x=>'<a href="/marketplace/?brand_id='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>').join("");
 let homeProvinceNames=new Map();
 async function loadHomeProvinceNames(){
  try{
@@ -356,11 +362,13 @@ async function cards(rows,target){
 const special=cats.data.filter(x=>/motor|şanzıman|vites|kaporta/i.test(x.name)).slice(0,3);
 $("specialShelves").innerHTML=special.map((x,i)=>'<div class="shelf-section"><div class="sectionhead"><div><h2>'+esc(x.name)+' ilanları</h2><p>'+esc(x.name)+' kategorisindeki güncel yedek parçalar.</p></div><a href="/kategori/'+encodeURIComponent(x.slug)+'/">Tüm ilanlar →</a></div><div class="cards" id="shelf-'+i+'"><div class="small">İlanlar yükleniyor…</div></div></div>').join("");
 await Promise.all(special.map(async(x,i)=>{
- const {data,error}=await sb.rpc("search_marketplace_listings",{p_query:null,p_category_id:Number(x.id),p_part_type:null,p_brand_ids:null,p_model_ids:null,p_province:null,p_district:null,p_fuel_type:null,p_min_price:null,p_max_price:null,p_sort:"new",p_limit:4,p_offset:0});if(error)throw error;
- const ids=(data||[]).map(y=>y.listing_id);if(!ids.length){$("shelf-"+i).innerHTML='<div class="small">Bu kategoride henüz ilan yok.</div>';return;}
- const {data:rows,error:rowError}=await sb.from("listings").select("id,title,listing_number,price_try,part_type,province,firm_id").in("id",ids);if(rowError)throw rowError;
- const map=new Map((rows||[]).map(y=>[y.id,y]));await cards(ids.map(id=>map.get(id)).filter(Boolean),"shelf-"+i);
+ try{
+  const {data,error}=await sb.rpc("search_marketplace_listings",{p_query:null,p_category_id:Number(x.id),p_part_type:null,p_brand_ids:null,p_model_ids:null,p_province:null,p_district:null,p_fuel_type:null,p_min_price:null,p_max_price:null,p_sort:"new",p_limit:4,p_offset:0});if(error)throw error;
+  const ids=(data||[]).map(y=>y.listing_id);if(!ids.length){$("shelf-"+i).innerHTML='<div class="small">Bu kategoride henüz ilan yok.</div>';return;}
+  const {data:rows,error:rowError}=await sb.from("listings").select("id,title,listing_number,price_try,part_type,province,firm_id").in("id",ids);if(rowError)throw rowError;
+  const map=new Map((rows||[]).map(y=>[y.id,y]));await cards(ids.map(id=>map.get(id)).filter(Boolean),"shelf-"+i);
+ }catch(error){console.warn("Kategori vitrin ilanları yüklenemedi:",x.name,error);$("shelf-"+i).innerHTML='<div class="small">Bu bölüm şu anda yüklenemiyor.</div>';}
 }));
 }
-init().catch(e=>{console.error(e);$("categories").textContent="Kategoriler şu anda yüklenemiyor."; $("featured").textContent="İlanlar şu anda yüklenemiyor.";});
+init().catch(e=>{console.error("Ana sayfa başlatılırken beklenmeyen hata:",e);const latest=$("latest");if(latest&&latest.textContent.includes("yükleniyor"))latest.textContent="İlanlar şu anda yüklenemiyor.";const categories=$("categories");if(categories&&categories.textContent.includes("yükleniyor"))categories.textContent="Kategoriler şu anda yüklenemiyor.";const brands=$("brands");if(brands&&brands.textContent.includes("yükleniyor"))brands.textContent="Markalar şu anda yüklenemiyor.";});
 </script></body></html>
