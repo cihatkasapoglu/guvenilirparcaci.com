@@ -31,3 +31,5 @@ jobs:
       - run: npm run test:performance-browser
         env:
           APP_ROOT: candidate
+      - name: Measure current public production pages (read-only)
+        run: node tests/live-site-speed-baseline.cjs
