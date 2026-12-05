@@ -98,3 +98,36 @@ test("marketplace cards render immediately and hydrate image and firm metadata l
   await expect(page.locator("#results .listing-firm").first()).toHaveText("Test Firma",{timeout:4000});
   await expect(page.locator("#results .item img").first()).toBeVisible({timeout:1000});
 });
+
+
+test("homepage listing cards remain visible on mobile viewport",async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await preparePage(page);
+  await page.goto("http://127.0.0.1:4173",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#latest .item").first()).toBeVisible({timeout:2500});
+  await expect(page.locator("#latest .item").first()).toContainText("Test Motor İlanı");
+});
+
+test("marketplace listing cards remain visible on mobile viewport",async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await preparePage(page);
+  await page.goto("http://127.0.0.1:4173/marketplace/",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#results .item").first()).toBeVisible({timeout:2500});
+  await expect(page.locator("#results .item").first()).toContainText("Test Motor İlanı");
+});
+
+test("homepage listing cards remain visible on desktop viewport",async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await preparePage(page);
+  await page.goto("http://127.0.0.1:4173",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#latest .item").first()).toBeVisible({timeout:2500});
+  await expect(page.locator("#latest .item").first()).toContainText("Test Motor İlanı");
+});
+
+test("marketplace listing cards remain visible on desktop viewport",async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await preparePage(page);
+  await page.goto("http://127.0.0.1:4173/marketplace/",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#results .item").first()).toBeVisible({timeout:2500});
+  await expect(page.locator("#results .item").first()).toContainText("Test Motor İlanı");
+});
