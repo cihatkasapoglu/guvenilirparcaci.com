@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - "tests/performance-browser.spec.mjs"
+      - "tests/performance-compare.spec.mjs"
       - ".github/workflows/performance-pr56-browser.yml"
       - "package.json"
 
@@ -16,9 +17,13 @@ permissions:
 jobs:
   browser-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: performance/first-pass-optimizations
+          path: baseline
       - uses: actions/checkout@v4
         with:
           ref: performance/async-listing-render
@@ -28,8 +33,19 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:performance-browser
+      - name: Existing candidate behavior tests
+        run: npm run test:performance-browser
         env:
           APP_ROOT: candidate
+      - name: Compare baseline behavior (same mocked backend and delays)
+        run: npm run test:performance-compare
+        env:
+          APP_ROOT: baseline
+          VARIANT: baseline
+      - name: Compare candidate behavior (same mocked backend and delays)
+        run: npm run test:performance-compare
+        env:
+          APP_ROOT: candidate
+          VARIANT: candidate
       - name: Measure current public production pages (read-only)
         run: node tests/live-site-speed-baseline.cjs
