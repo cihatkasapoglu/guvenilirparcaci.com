@@ -258,12 +258,16 @@ footer a:hover{color:#b42318}
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 const URL="https://ugqsazhpfnqiqonhvkcb.supabase.co",KEY="sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ";const sb=createClient(URL,KEY),$=id=>document.getElementById(id);$("year").textContent=new Date().getFullYear();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const money=v=>v==null?"Fiyat sorunuz":new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(v);const listingHref=x=>{if(!x?.listing_number)return "/marketplace/?q="+encodeURIComponent(x?.title||"");return "/ilan/"+String(x.title??"ilan").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+encodeURIComponent(x.listing_number)+"/";};const img=k=>!k?"":(k.startsWith("firms/")||k.startsWith("listings/"))?sb.storage.from("site-images").getPublicUrl(k).data.publicUrl:"";
-async function init(){const [cats,brands,latest]=await Promise.all([
-sb.from("categories").select("id,name,slug").eq("is_active",true).order("sort_order"),
-sb.from("vehicle_brands").select("id,name,slug").eq("is_active",true).order("name"),
-sb.from("listings").select("id,title,listing_number,price_try,part_type,province,firm_id").eq("status","published").gt("expires_at",new Date().toISOString()).order("published_at",{ascending:false}).limit(8)
-]);
-if(cats.error||brands.error||latest.error)throw cats.error||brands.error||latest.error;
+async function init(){
+const latestPromise=sb.from("listings").select("id,title,listing_number,price_try,part_type,province,firm_id").eq("status","published").gt("expires_at",new Date().toISOString()).order("published_at",{ascending:false}).limit(8);
+const catsPromise=sb.from("categories").select("id,name,slug").eq("is_active",true).order("sort_order");
+const brandsPromise=sb.from("vehicle_brands").select("id,name,slug").eq("is_active",true).order("name");
+// Son ilanları katalog sorgularından bağımsız göster.
+const latest=await latestPromise;
+if(latest.error)throw latest.error;
+await cards(latest.data||[],"latest");
+const [cats,brands]=await Promise.all([catsPromise,brandsPromise]);
+if(cats.error||brands.error)throw cats.error||brands.error;
 $("categories").innerHTML=cats.data.map(x=>'<a class="cat" href="/kategori/'+encodeURIComponent(x.slug)+'/">'+esc(x.name)+'<small>Kategorideki ilanları görüntüle →</small></a>').join("");
 const normalizedBrands=new Map();
 for(const x of brands.data||[]){
@@ -349,7 +353,6 @@ async function cards(rows,target){
   }
  }).catch(error=>console.warn("İlan kartı ek bilgileri yüklenemedi:",error));
 }
-await cards(latest.data,"latest");
 const special=cats.data.filter(x=>/motor|şanzıman|vites|kaporta/i.test(x.name)).slice(0,3);
 $("specialShelves").innerHTML=special.map((x,i)=>'<div class="shelf-section"><div class="sectionhead"><div><h2>'+esc(x.name)+' ilanları</h2><p>'+esc(x.name)+' kategorisindeki güncel yedek parçalar.</p></div><a href="/kategori/'+encodeURIComponent(x.slug)+'/">Tüm ilanlar →</a></div><div class="cards" id="shelf-'+i+'"><div class="small">İlanlar yükleniyor…</div></div></div>').join("");
 await Promise.all(special.map(async(x,i)=>{

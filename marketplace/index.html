@@ -34,7 +34,7 @@
 <script type="module">
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 const URL="https://ugqsazhpfnqiqonhvkcb.supabase.co",KEY="sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ";
-const sb=createClient(URL,KEY),$=id=>document.getElementById(id);let page=0,perPage=20,total=0;
+const sb=createClient(URL,KEY),$=id=>document.getElementById(id);let page=0,perPage=20,total=0,resultsRequestVersion=0;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const locationCache=new Map();
 async function resolveLocation(province,district){
@@ -54,6 +54,7 @@ async function catalog(){const brandSelect=$("brand"),categorySelect=$("category
 async function loadModels(){const id=$("brand").value;$("model").innerHTML='<option value="">Tüm modeller</option>';if(!id)return;const group=(window.marketplaceBrandGroups||[]).find(x=>x.id===id),brandIds=group?.ids||[id];const {data,error}=await sb.from("vehicle_models").select("id,name").in("brand_id",brandIds).eq("is_active",true).order("name");if(error)throw error;const grouped=new Map();for(const model of data||[]){const key=String(model.name||"").trim().toLocaleLowerCase("tr");if(!grouped.has(key))grouped.set(key,{id:Number(model.id),ids:[Number(model.id)],name:model.name});else grouped.get(key).ids.push(Number(model.id));}$("model").innerHTML='<option value="">Tüm modeller</option>'+[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,"tr")).map(x=>'<option value="'+x.ids.join(",")+'">'+esc(x.name)+'</option>').join("");}
 async function runSearch(){page=0;await results();}
 async function results(){
+ const requestVersion=++resultsRequestVersion;
  $("status").textContent="Akıllı arama yapılıyor…";
  const brandGroup=(window.marketplaceBrandGroups||[]).find(x=>x.id===$("brand").value);
  const brandIds=brandGroup?.ids?.map(Number)||[];
@@ -87,6 +88,7 @@ async function results(){
  ranked=rpcRanked;searchError=rpcError;
  }
  if(searchError)throw searchError;
+ if(requestVersion!==resultsRequestVersion)return;
  const ids=(ranked||[]).map(x=>x.listing_id);
  total=Number(ranked?.[0]?.total_count||0);
  if(!ids.length){
@@ -95,15 +97,25 @@ async function results(){
  }
  const {data:rows,error}=await sb.from("listings").select("id,title,slug,description,price_try,price_type,part_type,province,district,engine_code,oem_number,expires_at,published_at,category_id,firm_id,listing_number").in("id",ids);
  if(error)throw error;
+ if(requestVersion!==resultsRequestVersion)return;
  const rowMap=new Map((rows||[]).map(x=>[x.id,x]));
  const data=ids.map(id=>rowMap.get(id)).filter(Boolean);
- const now=new Date().toISOString();
- const {data:featuredRows,error:featuredError}=await sb.from("featured_listings").select("listing_id").eq("status","active").eq("payment_status","approved").lte("starts_at",now).gt("ends_at",now).in("listing_id",ids);
- if(featuredError)throw featuredError;
- const featuredIds=new Set((featuredRows||[]).map(x=>x.listing_id));
- data.sort((a,b)=>Number(featuredIds.has(b.id))-Number(featuredIds.has(a.id)));
- data.forEach(x=>x.is_featured=featuredIds.has(x.id));
- $("results").innerHTML=data.map(x=>'<a class="item" data-listing-card="'+esc(x.id)+'" href="'+listingHref(x)+'"><div class="noimg listing-card-media">Fotoğraf yükleniyor…</div>'+(x.is_featured?'<span class="featured">ÖNE ÇIKAN</span>':"")+'<div class="info"><div class="title">'+esc(x.title)+'</div><div class="price">'+money(x.price_try)+'</div><span class="pill">'+(x.part_type==="new"?"Sıfır parça":"Çıkma parça")+'</span><div class="small"><span class="listing-models"></span><br><span class="listing-location" data-listing-id="'+esc(x.id)+'">'+esc(x.province)+(x.district?" / "+esc(x.district):"")+'</span><br><span class="listing-firm">Firma</span></div></div></a>').join("");
+ $("results").innerHTML=data.map(x=>'<a class="item" data-listing-card="'+esc(x.id)+'" href="'+listingHref(x)+'"><div class="noimg listing-card-media">Fotoğraf yükleniyor…</div><div class="info"><div class="title">'+esc(x.title)+'</div><div class="price">'+money(x.price_try)+'</div><span class="pill">'+(x.part_type==="new"?"Sıfır parça":"Çıkma parça")+'</span><div class="small"><span class="listing-models"></span><br><span class="listing-location" data-listing-id="'+esc(x.id)+'">'+esc(x.province)+(x.district?" / "+esc(x.district):"")+'</span><br><span class="listing-firm">Firma</span></div></div></a>').join("");
+ // Öne çıkan kontrolü kartların ilk çizimini bekletmez.
+ const featuredCheckTime=new Date().toISOString();
+ sb.from("featured_listings").select("listing_id").eq("status","active").eq("payment_status","approved").lte("starts_at",featuredCheckTime).gt("ends_at",featuredCheckTime).in("listing_id",ids).then(({data:featuredRows,error:featuredError})=>{
+  if(requestVersion!==resultsRequestVersion)return;
+  if(featuredError)throw featuredError;
+  const featuredIds=new Set((featuredRows||[]).map(x=>String(x.listing_id)));
+  const cards=[...$("results").querySelectorAll("[data-listing-card]")];
+  for(const card of cards){
+   if(featuredIds.has(String(card.dataset.listingCard))){
+    const flag=document.createElement("span");flag.className="featured";flag.textContent="ÖNE ÇIKAN";card.insertBefore(flag,card.firstChild);
+   }
+  }
+  cards.sort((a,b)=>Number(featuredIds.has(String(b.dataset.listingCard)))-Number(featuredIds.has(String(a.dataset.listingCard))));
+  cards.forEach(card=>$("results").appendChild(card));
+ }).catch(error=>console.warn("Öne çıkan ilan bilgileri yüklenemedi:",error));
  const locationNodes=new Map([...document.querySelectorAll(".listing-location")].map(el=>[el.dataset.listingId,el]));
  Promise.all(data.map(async x=>{
   const loc=await resolveLocation(x.province,x.district);
