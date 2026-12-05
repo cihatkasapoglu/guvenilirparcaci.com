@@ -16,10 +16,12 @@ test("homepage renders latest listings without waiting for catalogs", () => {
 
 test("homepage initializes province names before rendering listing cards", () => {
   const mapAt = homeScript.indexOf("let homeProvinceNames=new Map()");
+  const loaderAt = homeScript.indexOf("async function loadHomeProvinceNames()");
   const readyAt = homeScript.indexOf("const provinceNamesReady=loadHomeProvinceNames()");
   const initAt = homeScript.indexOf("async function init()");
   const cardsAt = homeScript.indexOf('await cards(latest.data||[],"latest")');
-  assert.ok(mapAt >= 0 && mapAt < initAt, "province map must be initialized before init starts");
+  assert.ok(mapAt >= 0 && mapAt < loaderAt, "province map must be initialized before its loader");
+  assert.ok(loaderAt >= 0 && loaderAt < readyAt, "province loader must be defined before its promise starts");
   assert.ok(readyAt >= 0 && readyAt < initAt, "province names promise must be initialized before init starts");
   assert.ok(mapAt < cardsAt, "province map must exist before listing cards render");
 });
