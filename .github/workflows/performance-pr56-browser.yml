@@ -1,0 +1,31 @@
+name: PR56 isolated performance browser tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tests/performance-browser.spec.mjs"
+      - ".github/workflows/performance-pr56-browser.yml"
+      - "package.json"
+
+permissions:
+  contents: read
+
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: performance/first-pass-optimizations
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:performance-browser
+        env:
+          APP_ROOT: candidate
