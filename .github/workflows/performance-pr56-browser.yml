@@ -1,6 +1,8 @@
 name: PR56 isolated performance browser tests
 
 on:
+  push:
+    branches: [test/pr56-isolated-checks]
   pull_request:
     branches: [main]
     paths:
