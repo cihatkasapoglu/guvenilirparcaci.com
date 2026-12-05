@@ -1,0 +1,31 @@
+name: Seller panel browser test
+
+on:
+  push:
+    branches:
+      - fix/seller-panel-quota-membership
+    paths:
+      - "seller-panel/index.html"
+      - "tests/seller-panel.spec.mjs"
+      - ".github/workflows/seller-panel-browser-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Test membership and quota screens
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Playwright kur
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Satıcı panelini gerçek tarayıcıda test et
+        run: node tests/seller-panel.spec.mjs
