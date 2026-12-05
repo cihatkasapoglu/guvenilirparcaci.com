@@ -359,7 +359,7 @@ async function cards(rows,target){
   }
  }).catch(error=>console.warn("İlan kartı ek bilgileri yüklenemedi:",error));
 }
-const special=cats.data.filter(x=>/motor|şanzıman|vites|kaporta/i.test(x.name)).slice(0,3);
+const special=(cats.data||[]).filter(x=>/motor|şanzıman|vites|kaporta/i.test(x.name)).slice(0,3);
 $("specialShelves").innerHTML=special.map((x,i)=>'<div class="shelf-section"><div class="sectionhead"><div><h2>'+esc(x.name)+' ilanları</h2><p>'+esc(x.name)+' kategorisindeki güncel yedek parçalar.</p></div><a href="/kategori/'+encodeURIComponent(x.slug)+'/">Tüm ilanlar →</a></div><div class="cards" id="shelf-'+i+'"><div class="small">İlanlar yükleniyor…</div></div></div>').join("");
 await Promise.all(special.map(async(x,i)=>{
  try{
