@@ -14,6 +14,14 @@ test("homepage renders latest listings without waiting for catalogs", () => {
   assert.ok(homeScript.indexOf('await cards(latest.data||[],"latest")') < homeScript.indexOf("const [catsResult,brandsResult]"));
 });
 
+test("homepage initializes province names before rendering listing cards", () => {
+  const mapAt = homeScript.indexOf("let homeProvinceNames=new Map()");
+  const initAt = homeScript.indexOf("async function init()");
+  const cardsAt = homeScript.indexOf('await cards(latest.data||[],"latest")');
+  assert.ok(mapAt >= 0 && mapAt < initAt, "province map must be initialized before init starts");
+  assert.ok(mapAt < cardsAt, "province map must exist before listing cards render");
+});
+
 test("homepage category and brand failures are isolated", () => {
   assert.match(homeScript, /catsPromise\.then\(result=>\(\{result\}\)\)\.catch\(error=>\(\{error\}\)\)/);
   assert.match(homeScript, /brandsPromise\.then\(result=>\(\{result\}\)\)\.catch\(error=>\(\{error\}\)\)/);
