@@ -20,4 +20,6 @@ test("marketplace renders result cards before featured listing lookup", () => {
   assert.ok(renderAt >= 0, "result cards must be rendered");
   assert.ok(featuredAt > renderAt, "featured listing lookup must start after initial card render");
   assert.doesNotMatch(marketScript.slice(0, renderAt), /from\("featured_listings"\)/);
+  assert.match(marketScript, /const requestVersion=\+\+resultsRequestVersion/);
+  assert.match(marketScript, /if\(requestVersion!==resultsRequestVersion\)return;/);
 });
