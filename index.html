@@ -258,6 +258,7 @@ footer a:hover{color:#b42318}
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 const URL="https://ugqsazhpfnqiqonhvkcb.supabase.co",KEY="sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ";const sb=createClient(URL,KEY),$=id=>document.getElementById(id);$("year").textContent=new Date().getFullYear();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const money=v=>v==null?"Fiyat sorunuz":new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(v);const listingHref=x=>{if(!x?.listing_number)return "/marketplace/?q="+encodeURIComponent(x?.title||"");return "/ilan/"+String(x.title??"ilan").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+encodeURIComponent(x.listing_number)+"/";};const img=k=>!k?"":(k.startsWith("firms/")||k.startsWith("listings/"))?sb.storage.from("site-images").getPublicUrl(k).data.publicUrl:"";
+let homeProvinceNames=new Map();
 async function init(){
 const latestPromise=sb.from("listings").select("id,title,listing_number,price_try,part_type,province,firm_id").eq("status","published").gt("expires_at",new Date().toISOString()).order("published_at",{ascending:false}).limit(8);
 const catsPromise=sb.from("categories").select("id,name,slug").eq("is_active",true).order("sort_order");
@@ -312,7 +313,6 @@ $("heroVehicleSearch").addEventListener("submit",e=>{
  location.href="/marketplace/?"+params.toString();
 });
 if(!brands.error)$("brands").innerHTML=homeBrandGroups.slice(0,18).map(x=>'<a href="/marketplace/?brand_id='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>').join("");
-let homeProvinceNames=new Map();
 async function loadHomeProvinceNames(){
  try{
   const response=await fetch("https://raw.githubusercontent.com/volkansenturk/turkiye-iller-ilceler/master/il.json");
