@@ -24,7 +24,9 @@ export function createClient() {
   const memberships = {
     active: { id: "membership-active", firm_id: "firm-test", package_id: 1, status: "active", starts_at: iso(now - 86400000), ends_at: iso(now + 29*86400000) },
     pending: { id: "membership-pending", firm_id: "firm-test", package_id: 1, status: "pending", starts_at: null, ends_at: null },
-    future: { id: "membership-future", firm_id: "firm-test", package_id: 1, status: "active", starts_at: iso(now + 2*86400000), ends_at: iso(now + 32*86400000) }
+    future: { id: "membership-future", firm_id: "firm-test", package_id: 1, status: "active", starts_at: iso(now + 2*86400000), ends_at: iso(now + 32*86400000) },
+    missingStart: { id: "membership-missing-start", firm_id: "firm-test", package_id: 1, status: "active", starts_at: null, ends_at: iso(now + 29*86400000) },
+    missingEnd: { id: "membership-missing-end", firm_id: "firm-test", package_id: 1, status: "active", starts_at: iso(now - 86400000), ends_at: null }
   };
   const membership = memberships[scenario] || memberships.active;
   function response(table, state, single) {
@@ -81,7 +83,7 @@ export function createClient() {
 
 const browser = await chromium.launch({ headless:true, args:["--no-sandbox"] });
 try {
-  for (const scenario of ["active","pending","future"]) {
+  for (const scenario of ["active","pending","future","missingStart","missingEnd"]) {
     const page = await browser.newPage();
     const errors = [];
     const browserLogs = [];
@@ -102,7 +104,9 @@ try {
       ? {quota:"3 / 500 aktif ilan kotası",status:"Aktif"}
       : scenario === "pending"
         ? {quota:"Üyelik onayı bekleniyor",status:"Onay bekliyor"}
-        : {quota:"Üyelik başlangıcı bekleniyor",status:"Başlamadı"};
+        : scenario === "future"
+        ? {quota:"Üyelik başlangıcı bekleniyor",status:"Başlamadı"}
+        : {quota:"Aktif paket bulunamadı",status:"Pasif"};
     if (actual.count !== "3" || actual.quota !== expected.quota || actual.status !== expected.status || actual.firm !== "Test Firma") {
       throw new Error(scenario+" senaryosu başarısız: "+JSON.stringify({actual,expected,errors}));
     }
