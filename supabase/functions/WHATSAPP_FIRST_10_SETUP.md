@@ -8,7 +8,7 @@ Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ar
 - Aktif üyelik ve aktif kampanya kontrol edilir.
 - Fotoğraf mesajı özel depoya alınır.
 - Sonraki 15 dakika içinde gelen tek bir metin mesajı, tek bekleyen fotoğraf varsa başlık olarak eşleştirilir.
-- Birden fazla eşleşmemiş fotoğraf varsa ilgili fotoğraflar `ambiguous` olarak işaretlenir; sistem tahmin ederek eşleştirme yapmaz.
+- Birden fazla eşleşmemiş fotoğraf varsa ilgili fotoğraflar `ambiguous` olarak işaretlenir; sistem tahmin ederek eşleştirme yapmaz. Yönetici panelinden başlık girilerek manuel eşleştirme yapılabilir.
 - Eşleşen her fotoğraf + başlık günlük 10'luk sayacı atomik olarak artırır.
 - Başlıktan kategori güvenilir anahtar kelimelerle belirlenebiliyorsa sistem otomatik olarak gerçek bir `draft` ilanı oluşturur, fotoğrafı `listing_images` tablosuna bağlar ve firma il/ilçe bilgisini kullanır.
 - Parça türü başlıkta `sıfır/yeni/0 km/sandık` ifadesi varsa `new`, aksi durumda `used`; fiyat türü `ask` olarak atanır.
