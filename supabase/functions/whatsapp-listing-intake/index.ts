@@ -85,11 +85,23 @@ Deno.serve(async (req: Request) => {
           if (membershipError) throw membershipError;
           if (!memberships?.length) continue;
 
+          // Provision a daily campaign for every eligible active firm, including firms
+          // that join after this migration. ignoreDuplicates preserves an admin pause.
+          const { error: provisionError } = await supabase
+            .from("whatsapp_listing_campaigns")
+            .upsert({ firm_id: firm.id, quota: 10 }, { onConflict: "firm_id", ignoreDuplicates: true });
+          if (provisionError) throw provisionError;
+
           const { data: campaign, error: campaignError } = await supabase
-            .from("whatsapp_listing_campaigns").select("id,quota,used_count,is_active")
+            .from("whatsapp_listing_campaigns").select("id,quota,used_count,usage_date,is_active")
             .eq("firm_id", firm.id).maybeSingle();
           if (campaignError) throw campaignError;
-          if (!campaign?.is_active || campaign.used_count >= campaign.quota) continue;
+          if (!campaign?.is_active) continue;
+          const turkeyDate = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit",
+          }).format(new Date());
+          const usedToday = campaign.usage_date === turkeyDate ? campaign.used_count : 0;
+          if (usedToday >= campaign.quota) continue;
 
           if (message.type === "image" && message.image?.id) {
             const { data: alreadyReceived, error: duplicateError } = await supabase
