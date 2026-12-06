@@ -112,13 +112,51 @@ revoke all on function public.pair_whatsapp_listing_intake(uuid, text, text) fro
 grant execute on function public.pair_whatsapp_listing_intake(uuid, text, text) to service_role;
 
 -- Resolve the inbound sender against normalized firm phone fields without loading every firm into the Edge Function.
+-- Explicit sender routing takes precedence over duplicate phone numbers on old/test firm records.
+create table if not exists public.whatsapp_firm_phone_routes (
+  phone_e164 text primary key check (phone_e164 ~ '^90[0-9]{10}$'),
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.whatsapp_firm_phone_routes enable row level security;
+revoke all on public.whatsapp_firm_phone_routes from public, anon, authenticated;
+grant all on public.whatsapp_firm_phone_routes to service_role;
+
+-- The user explicitly confirmed that 0553 738 38 06 belongs to Cihat Hyundai.
+insert into public.whatsapp_firm_phone_routes (phone_e164, firm_id, is_active)
+select '905537383806', f.id, true
+from public.firms f
+where lower(trim(f.name)) = 'cihat hyundai' and f.status = 'active'
+order by f.created_at desc
+limit 1
+on conflict (phone_e164) do update
+set firm_id = excluded.firm_id, is_active = true, updated_at = now();
+
 create or replace function public.find_whatsapp_firm(p_sender_phone text)
 returns table(id uuid, phone text, whatsapp text, status text)
-language sql
+language plpgsql
 stable
 security invoker
 set search_path = public
-as $
+as $$
+begin
+  return query
+  select f.id, f.phone, f.whatsapp, f.status
+  from public.whatsapp_firm_phone_routes r
+  join public.firms f on f.id = r.firm_id
+  where r.phone_e164 = p_sender_phone
+    and r.is_active = true
+    and f.status = 'active'
+  limit 1;
+
+  if found then
+    return;
+  end if;
+
+  -- Without an explicit route, only a unique phone owner may receive messages.
+  return query
   select f.id, f.phone, f.whatsapp, f.status
   from public.firms f
   where f.status = 'active'
@@ -137,7 +175,8 @@ as $
     )
   order by f.created_at desc
   limit 2;
-$;
+end;
+$$;
 
 revoke all on function public.find_whatsapp_firm(text) from public, anon, authenticated;
 grant execute on function public.find_whatsapp_firm(text) to service_role;
