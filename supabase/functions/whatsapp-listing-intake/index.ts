@@ -111,6 +111,22 @@ Deno.serve(async (req: Request) => {
           if (!matchedFirms || matchedFirms.length !== 1) continue;
           const firm = matchedFirms[0];
 
+          // A firm-entered WhatsApp number is only a claim until that same number
+          // sends a signed Meta webhook message to this business number.
+          // This first inbound message proves control and activates the route.
+          if (normalizePhone(String(firm.whatsapp ?? "")) === sender) {
+            const { error: activateRouteError } = await supabase
+              .from("whatsapp_firm_phone_routes")
+              .update({ is_active: true, updated_at: new Date().toISOString() })
+              .eq("phone_e164", sender).eq("firm_id", firm.id);
+            if (activateRouteError) throw activateRouteError;
+            const { error: createRouteError } = await supabase
+              .from("whatsapp_firm_phone_routes")
+              .upsert({ phone_e164: sender, firm_id: firm.id, is_active: true },
+                { onConflict: "phone_e164", ignoreDuplicates: true });
+            if (createRouteError) throw createRouteError;
+          }
+
           const { data: memberships, error: membershipError } = await supabase
             .from("memberships").select("id")
             .eq("firm_id", firm.id).eq("status", "active")
