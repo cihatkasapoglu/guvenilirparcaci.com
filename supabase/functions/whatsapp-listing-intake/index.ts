@@ -101,14 +101,13 @@ Deno.serve(async (req: Request) => {
           const messageId = String(message.id ?? "");
           if (!sender || !messageId) continue;
 
-          const { data: firms, error: firmError } = await supabase
-            .from("firms").select("id,phone,whatsapp,status")
-            .eq("status", "active");
+          const { data: matchedFirms, error: firmError } = await supabase.rpc("find_whatsapp_firm", {
+            p_sender_phone: sender,
+          });
           if (firmError) throw firmError;
-          const firm = (firms ?? []).find((row: { phone: string; whatsapp: string | null }) =>
-            [row.phone, row.whatsapp].some((n) => n && normalizePhone(n) === sender)
-          );
-          if (!firm) continue;
+          // Refuse ambiguous duplicate phone ownership rather than routing a message to the wrong firm.
+          if (!matchedFirms || matchedFirms.length !== 1) continue;
+          const firm = matchedFirms[0];
 
           const { data: memberships, error: membershipError } = await supabase
             .from("memberships").select("id")
