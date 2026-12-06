@@ -92,12 +92,27 @@ Deno.serve(async (req: Request) => {
           if (!campaign?.is_active || campaign.used_count >= campaign.quota) continue;
 
           if (message.type === "image" && message.image?.id) {
+            const { data: alreadyReceived, error: duplicateError } = await supabase
+              .from("whatsapp_listing_intakes").select("id")
+              .eq("photo_message_id", messageId).maybeSingle();
+            if (duplicateError) throw duplicateError;
+            if (alreadyReceived) continue;
+
             const pendingSince = new Date(Date.now() - 15 * 60 * 1000).toISOString();
             const { data: pending, error: pendingError } = await supabase
               .from("whatsapp_listing_intakes").select("id")
               .eq("firm_id", firm.id).eq("status", "waiting_title")
               .gte("received_at", pendingSince);
             if (pendingError) throw pendingError;
+
+            if ((pending?.length ?? 0) > 0) {
+              const pendingIds = pending!.map((x: { id: string }) => x.id);
+              const { error: markAmbiguousError } = await supabase
+                .from("whatsapp_listing_intakes")
+                .update({ status: "ambiguous", updated_at: new Date().toISOString() })
+                .in("id", pendingIds);
+              if (markAmbiguousError) throw markAmbiguousError;
+            }
 
             const mediaId = String(message.image.id);
             const mediaMetaResponse = await fetch(
