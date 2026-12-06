@@ -14,9 +14,9 @@ function normalizePhone(value: string): string {
 function categoryForTitle(title: string): number | null {
   const t = title.toLocaleLowerCase("tr-TR");
   const rules: Array<[number, RegExp]> = [
-    [2, /şanzıman|sanziman|vites|debriyaj|volan/],
+    [2, /şanzıman|sanziman|vites|volan/],
     [3, /kapı|kapi|kaput|çamurluk|camurluk|tampon|bagaj|panjur|marşpiyel|kaporta|karoser/],
-    [7, /fren|kaliper|balata|abs|fren diski/],
+    [7, /fren|kaliper|balata|abs|fren diski|debriyaj/],
     [8, /klima|kalorifer|radyatör|radyator|soğutma|sogutma|fan motoru|kompresör|kompresor/],
     [9, /egzoz|katalizör|katalizor|susturucu|partikül|partikul/],
     [10, /filtre/],
@@ -139,6 +139,15 @@ Deno.serve(async (req: Request) => {
           if (usedToday >= campaign.quota) continue;
 
           if (message.type === "image" && message.image?.id) {
+            const dayStart = new Date(turkeyDate + "T00:00:00+03:00").toISOString();
+            const { count: photosToday, error: dailyPhotoCountError } = await supabase
+              .from("whatsapp_listing_intakes")
+              .select("id", { count: "exact", head: true })
+              .eq("firm_id", firm.id)
+              .gte("created_at", dayStart);
+            if (dailyPhotoCountError) throw dailyPhotoCountError;
+            if ((photosToday ?? 0) >= 10) continue;
+
             const { data: alreadyReceived, error: duplicateError } = await supabase
               .from("whatsapp_listing_intakes").select("id")
               .eq("photo_message_id", messageId).maybeSingle();
