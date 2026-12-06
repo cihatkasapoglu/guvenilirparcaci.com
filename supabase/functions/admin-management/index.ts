@@ -149,32 +149,14 @@ Deno.serve(async (req) => {
 
     if (action === "reject_whatsapp_intake") {
       if (typeof body.intakeId !== "string") return json({ error: "Gelen kayıt numarası gereklidir." }, 400);
-      const { data: intake, error: readError } = await admin.from("whatsapp_listing_intakes")
-        .select("id,campaign_id,status").eq("id", body.intakeId).maybeSingle();
-      if (readError || !intake) return json({ error: "Gelen kayıt bulunamadı." }, 404);
-      if (!["waiting_title", "needs_review", "ambiguous"].includes(intake.status)) {
-        return json({ error: "Bu kayıt artık reddedilemez." }, 400);
-      }
-      const { data: rejectedRow, error: updateError } = await admin.from("whatsapp_listing_intakes")
-        .update({ status: "rejected", updated_at: new Date().toISOString() })
-        .eq("id", intake.id).eq("status", intake.status).select("id").maybeSingle();
-      if (updateError) return json({ error: "Gelen kayıt reddedilemedi." }, 400);
-      if (!rejectedRow) return json({ error: "Bu kayıt başka bir işlem tarafından zaten güncellendi." }, 409);
-      if (intake.status === "needs_review") {
-        const { data: campaign } = await admin.from("whatsapp_listing_campaigns")
-          .select("used_count,usage_date").eq("id", intake.campaign_id).maybeSingle();
-        const turkeyDate = new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit",
-        }).format(new Date());
-        if (campaign && campaign.usage_date === turkeyDate && campaign.used_count > 0) {
-          await admin.from("whatsapp_listing_campaigns")
-            .update({ used_count: campaign.used_count - 1, updated_at: new Date().toISOString() })
-            .eq("id", intake.campaign_id);
-        }
-      }
+      const { data: rejected, error: rejectError } = await admin.rpc(
+        "reject_whatsapp_listing_intake", { p_intake_id: body.intakeId },
+      );
+      if (rejectError) return json({ error: "Gelen kayıt reddedilemedi." }, 500);
+      if (!rejected) return json({ error: "Bu kayıt başka bir işlem tarafından zaten güncellendi." }, 409);
       await admin.from("admin_logs").insert({
         admin_user_id: user.id, action: "whatsapp_intake_rejected",
-        target_type: "whatsapp_listing_intake", target_id: intake.id, details: {},
+        target_type: "whatsapp_listing_intake", target_id: body.intakeId, details: {},
       });
       return json({ success: true });
     }
