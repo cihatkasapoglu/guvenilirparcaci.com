@@ -138,13 +138,22 @@ Deno.serve(async (req: Request) => {
           const usedToday = campaign.usage_date === turkeyDate ? campaign.used_count : 0;
           if (usedToday >= campaign.quota) continue;
 
+          const pendingSince = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+          const { error: expireError } = await supabase
+            .from("whatsapp_listing_intakes")
+            .update({ status: "expired", updated_at: new Date().toISOString() })
+            .eq("firm_id", firm.id).eq("status", "waiting_title")
+            .lt("received_at", pendingSince);
+          if (expireError) throw expireError;
+
           if (message.type === "image" && message.image?.id) {
             const dayStart = new Date(turkeyDate + "T00:00:00+03:00").toISOString();
             const { count: photosToday, error: dailyPhotoCountError } = await supabase
               .from("whatsapp_listing_intakes")
               .select("id", { count: "exact", head: true })
               .eq("firm_id", firm.id)
-              .gte("created_at", dayStart);
+              .gte("created_at", dayStart)
+              .not("status", "in", "(rejected,expired)");
             if (dailyPhotoCountError) throw dailyPhotoCountError;
             if ((photosToday ?? 0) >= 10) continue;
 
@@ -154,7 +163,6 @@ Deno.serve(async (req: Request) => {
             if (duplicateError) throw duplicateError;
             if (alreadyReceived) continue;
 
-            const pendingSince = new Date(Date.now() - 15 * 60 * 1000).toISOString();
             const { data: pending, error: pendingError } = await supabase
               .from("whatsapp_listing_intakes").select("id")
               .eq("firm_id", firm.id).eq("status", "waiting_title")
@@ -211,8 +219,8 @@ Deno.serve(async (req: Request) => {
 
           if (message.type === "text" && message.text?.body) {
             const title = String(message.text.body).trim();
-            if (title.length < 2 || title.length > 65) continue;
-            const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+            if (title.length < 5 || title.length > 65) continue;
+            const since = pendingSince;
             const { data: candidates, error: candidateError } = await supabase
               .from("whatsapp_listing_intakes").select("id")
               .eq("firm_id", firm.id).eq("status", "waiting_title")
