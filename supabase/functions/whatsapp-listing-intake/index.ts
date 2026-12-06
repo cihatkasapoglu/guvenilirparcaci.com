@@ -75,9 +75,10 @@ Deno.serve(async (req: Request) => {
   const appSecret = Deno.env.get("META_APP_SECRET") || "";
   const accessToken = Deno.env.get("META_ACCESS_TOKEN") || "";
   const graphVersion = Deno.env.get("META_GRAPH_API_VERSION") || "";
+  const expectedPhoneNumberId = Deno.env.get("META_PHONE_NUMBER_ID") || "";
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (!appSecret || !accessToken || !graphVersion || !supabaseUrl || !serviceKey) {
+  if (!appSecret || !accessToken || !graphVersion || !expectedPhoneNumberId || !supabaseUrl || !serviceKey) {
     console.error("[whatsapp-listing-intake] Missing required secrets.");
     return json({ error: "Webhook is not configured" }, 500);
   }
@@ -96,6 +97,7 @@ Deno.serve(async (req: Request) => {
     for (const entry of payload.entry ?? []) {
       for (const change of entry.changes ?? []) {
         const value = change.value ?? {};
+        if (String(value.metadata?.phone_number_id ?? "") !== expectedPhoneNumberId) continue;
         for (const message of value.messages ?? []) {
           const sender = normalizePhone(String(message.from ?? ""));
           const messageId = String(message.id ?? "");
