@@ -109,6 +109,7 @@ $("tbody").onclick=async e=>{
   $("modalTitle").textContent="İlanı yönetici olarak düzenle";
   $("modalBody").innerHTML=
    '<div class="field"><label>İlan başlığı</label><input id="adminEditTitle" value="'+escapeHtml(listing.title)+'" disabled></div>'+
+   '<div class="field"><label>Alt kategori</label><select id="adminSubcategory"><option value="">Alt kategori seçilmedi</option>'+d.subcategories.map(s=>'<option value="'+s.id+'" '+(Number(listing.subcategory_id)===Number(s.id)?'selected':'')+'>'+escapeHtml(s.name)+'</option>').join("")+'</select></div>'+
    '<div class="field"><label>Açıklama</label><textarea id="adminEditDescription" style="min-height:110px">'+escapeHtml(listing.description||"")+'</textarea></div>'+
    '<div class="field"><label>Araç marka / modelleri (en az 1, en fazla 20)</label><input id="adminModelSearch" placeholder="Marka veya model ara"><select id="adminModelIds" multiple size="9" style="height:190px">'+d.models.map(m=>'<option value="'+m.id+'" '+(d.compatibilities.some(c=>Number(c.vehicle_model_id)===Number(m.id))?'selected':'')+'>'+escapeHtml((m.brand?m.brand+" ":"")+m.name)+'</option>').join("")+'</select><small class="muted">Birden fazla model seçmek için Ctrl tuşunu kullanın.</small></div>'+
    '<div class="field"><label>Model yılı başlangıç</label><input id="adminYearFrom" type="number" min="1900" max="2100" value="'+escapeHtml(d.compatibilities[0]?.year_from??"")+'"></div>'+
@@ -119,7 +120,7 @@ $("tbody").onclick=async e=>{
    '<div class="notice">Kaydettiğiniz bilgiler taslakta kalır. Yayına almak için ayrıca “Yayına al” işlemini onaylamanız gerekir.</div>';
   $("modal").classList.remove("hidden");
   $("adminModelSearch").oninput=()=>{const q=$("adminModelSearch").value.toLocaleLowerCase("tr-TR");Array.from($("adminModelIds").options).forEach(o=>o.hidden=!o.text.toLocaleLowerCase("tr-TR").includes(q));};
-  pendingAction=async()=>{const modelIds=Array.from($("adminModelIds").selectedOptions).map(o=>Number(o.value));await api({action:"admin_save_listing",listingId:id,description:$("adminEditDescription").value,modelIds,yearFrom:$("adminYearFrom").value,yearTo:$("adminYearTo").value,fuelType:$("adminFuel").value,engineCode:$("adminEngine").value,oemNumber:$("adminOem").value});};
+  pendingAction=async()=>{const modelIds=Array.from($("adminModelIds").selectedOptions).map(o=>Number(o.value));await api({action:"admin_save_listing",listingId:id,description:$("adminEditDescription").value,subcategoryId:$("adminSubcategory").value,modelIds,yearFrom:$("adminYearFrom").value,yearTo:$("adminYearTo").value,fuelType:$("adminFuel").value,engineCode:$("adminEngine").value,oemNumber:$("adminOem").value});};
  }
  if(act==="admin_publish_listing"){
   if(!confirm("Bu ilanı kontrol edip yayına almak istiyor musunuz? Yayın süresi 30 gün olacak; aktif üyelik ve ilan kotası kontrol edilecek."))return;
