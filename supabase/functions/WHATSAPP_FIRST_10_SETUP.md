@@ -23,7 +23,8 @@ Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ar
    - `META_VERIFY_TOKEN` — Meta webhook doğrulaması için kendin belirleyeceğin uzun rastgele değer
    - `META_APP_SECRET` — Meta uygulamasının App Secret değeri
    - `META_ACCESS_TOKEN` — WhatsApp Cloud API erişim token'ı
-   - `META_GRAPH_API_VERSION` — Meta uygulamasında kullanılan Graph API sürümü (ör. `vXX.X`)
+   - `META_GRAPH_API_VERSION` — Meta uygulamasında kullanılan Graph API sürümü
+   - `META_PHONE_NUMBER_ID` — WhatsApp Manager > API Setup ekranında 0850 510 21 10 numarasına ait **Phone number ID** (WABA Account ID değildir)
    - standart `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY`
 4. `whatsapp-listing-intake` Edge Function'ını dağıt.
 
