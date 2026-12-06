@@ -387,6 +387,34 @@ Deno.serve(async (req) => {
         admin_user_id: user.id, action: "admin_listing_published", target_type: "listing",
         target_id: listingId, details: { firm_id: listing.firm_id },
       });
+      // Keep administrator-published listings in sync with the public SEO pages.
+      // SEO dispatch is best-effort: a dispatch failure must not undo publication.
+      const githubToken = Deno.env.get("GITHUB_SEO_TOKEN");
+      if (!githubToken) {
+        console.error("[admin-management] GITHUB_SEO_TOKEN is not configured; scheduled SEO generation will handle this listing.");
+      } else {
+        try {
+          const dispatchResponse = await fetch(
+            "https://api.github.com/repos/cihatkasapoglu/guvenilirparcaci.com/actions/workflows/generate-seo-listings.yml/dispatches",
+            {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + githubToken,
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ ref: "main" }),
+            },
+          );
+          if (!dispatchResponse.ok) {
+            const detail = await dispatchResponse.text();
+            console.error("[admin-management] SEO workflow dispatch failed:", dispatchResponse.status, detail);
+          }
+        } catch (dispatchError) {
+          console.error("[admin-management] SEO workflow dispatch request failed:", dispatchError);
+        }
+      }
       return json({ success: true, listingId, published });
     }
 
