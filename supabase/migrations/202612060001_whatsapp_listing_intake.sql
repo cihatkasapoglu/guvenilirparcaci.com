@@ -57,7 +57,7 @@ declare
   v_intake public.whatsapp_listing_intakes%rowtype;
   v_campaign public.whatsapp_listing_campaigns%rowtype;
 begin
-  if length(trim(coalesce(p_title, ''))) < 2 or length(trim(p_title)) > 65 then
+  if length(trim(coalesce(p_title, ''))) < 5 or length(trim(p_title)) > 65 then
     return jsonb_build_object('ok', false, 'reason', 'invalid_title');
   end if;
 
