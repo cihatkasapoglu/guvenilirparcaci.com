@@ -4,8 +4,8 @@ Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ar
 
 ## Akış
 
-- Gönderen numara, yalnızca aktif firma kayıtlarının `phone` / `whatsapp` alanlarıyla eşleştirilir.
-- Aktif üyelik ve aktif kampanya kontrol edilir.
+- Gönderen numara, aktif firma kayıtlarının telefon alanlarıyla eşleştirilir. Firma `whatsapp` alanına yeni bir numara kaydettiğinde yönlendirme önce pasif oluşturulur; aynı numaradan imzalı Meta webhook mesajı geldiğinde numara sahipliği doğrulanır ve yönlendirme etkinleştirilir. Başka firmaya ait mevcut numara rotası üzerine yazılmaz.
+- Numara doğrulamasından sonra aktif üyelik ve aktif kampanya kontrol edilir. Üyeliği aktif olmayan firmaya ilan alımı yapılmaz.
 - Fotoğraf mesajı özel depoya alınır.
 - Sonraki 15 dakika içinde gelen tek bir metin mesajı, tek bekleyen fotoğraf varsa başlık olarak eşleştirilir.
 - Birden fazla eşleşmemiş fotoğraf varsa ilgili fotoğraflar `ambiguous` olarak işaretlenir; sistem tahmin ederek eşleştirme yapmaz. Yönetici panelinden başlık girilerek manuel eşleştirme yapılabilir.
