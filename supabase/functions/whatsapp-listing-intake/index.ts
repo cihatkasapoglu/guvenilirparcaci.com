@@ -268,7 +268,8 @@ Deno.serve(async (req: Request) => {
               },
             );
             if (createListingError) {
-              await supabase.storage.from("site-images-drafts").remove([targetKey]);
+              // Keep the private object: a network timeout may hide a committed RPC.
+              // The deterministic intake/listing UUID makes a retry safe.
               throw createListingError;
             }
             if (createdListingId) {
