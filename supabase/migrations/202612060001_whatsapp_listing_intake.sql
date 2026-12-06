@@ -155,14 +155,14 @@ begin
     return;
   end if;
 
-  -- Without an explicit route, only a unique phone owner may receive messages.
+  -- Without an explicit active route, only a unique firm WhatsApp number may receive messages. The ordinary contact phone is never used.
   return query
   select f.id, f.phone, f.whatsapp, f.status
   from public.firms f
   where f.status = 'active'
     and exists (
       select 1
-      from unnest(array[f.phone, f.whatsapp]) as n(value)
+      from (select f.whatsapp as value) n
       cross join lateral (
         select regexp_replace(coalesce(n.value, ''), '[^0-9]', '', 'g') as digits
       ) d
