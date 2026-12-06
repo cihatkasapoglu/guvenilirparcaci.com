@@ -130,13 +130,12 @@ create or replace function public.create_whatsapp_draft_listing(
   p_object_key text
 ) returns uuid
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 declare
   v_intake public.whatsapp_listing_intakes%rowtype;
   v_firm public.firms%rowtype;
-  v_existing uuid;
 begin
   select * into v_intake
   from public.whatsapp_listing_intakes
