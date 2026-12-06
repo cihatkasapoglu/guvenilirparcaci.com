@@ -285,12 +285,13 @@ Deno.serve(async (req) => {
         .eq("id", listingId).maybeSingle();
       if (listingError || !listing) return json({ error: "İlan bulunamadı." }, 404);
       if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar düzenlenebilir." }, 409);
-      const [{ data: compat, error: compatError }, { data: models, error: modelsError }] = await Promise.all([
+      const [{ data: compat, error: compatError }, { data: models, error: modelsError }, { data: subcategories, error: subcategoryError }] = await Promise.all([
         admin.from("listing_vehicle_compatibilities").select("vehicle_model_id,year_from,year_to").eq("listing_id", listingId),
         admin.from("vehicle_models").select("id,name,vehicle_brands(name)").eq("is_active", true).order("name").limit(1500),
+        admin.from("subcategories").select("id,name").eq("category_id", listing.category_id).eq("is_active", true).order("sort_order").order("name"),
       ]);
-      if (compatError || modelsError) return json({ error: "İlan düzenleme bilgileri alınamadı." }, 500);
-      return json({ success: true, listing, compatibilities: compat ?? [], models: (models ?? []).map((m: any) => ({
+      if (compatError || modelsError || subcategoryError) return json({ error: "İlan düzenleme bilgileri alınamadı." }, 500);
+      return json({ success: true, listing, compatibilities: compat ?? [], subcategories: subcategories ?? [], models: (models ?? []).map((m: any) => ({
         id: m.id, name: m.name, brand: m.vehicle_brands?.name ?? "",
       })) });
     }
@@ -301,10 +302,12 @@ Deno.serve(async (req) => {
       const fuelType = typeof body.fuelType === "string" ? body.fuelType.trim() : "";
       const engineCode = typeof body.engineCode === "string" ? body.engineCode.trim() : "";
       const oemNumber = typeof body.oemNumber === "string" ? body.oemNumber.trim() : "";
+      const subcategoryId = body.subcategoryId === "" || body.subcategoryId == null ? null : Number(body.subcategoryId);
       const modelIds = Array.isArray(body.modelIds) ? body.modelIds.map(Number) : [];
       const yearFrom = body.yearFrom === "" || body.yearFrom == null ? null : Number(body.yearFrom);
       const yearTo = body.yearTo === "" || body.yearTo == null ? null : Number(body.yearTo);
       if (!listingId || description.length < 2 || description.length > 10000 ||
+          (subcategoryId !== null && (!Number.isSafeInteger(subcategoryId) || subcategoryId < 1)) ||
           modelIds.length < 1 || modelIds.length > 20 ||
           modelIds.some((id: number) => !Number.isSafeInteger(id) || id < 1) ||
           (yearFrom !== null && (!Number.isInteger(yearFrom) || yearFrom < 1900 || yearFrom > 2100)) ||
@@ -321,7 +324,7 @@ Deno.serve(async (req) => {
         p_firm_id: listing.firm_id,
         p_listing_id: listingId,
         p_payload: {
-          category_id: listing.category_id, subcategory_id: listing.subcategory_id,
+          category_id: listing.category_id, subcategory_id: subcategoryId,
           part_type: listing.part_type, title: listing.title, slug: listing.slug,
           description, fuel_type: fuelType, engine_code: engineCode, oem_number: oemNumber,
           price_type: listing.price_type, price_try: listing.price_type === "ask" ? null : listing.price_try,
