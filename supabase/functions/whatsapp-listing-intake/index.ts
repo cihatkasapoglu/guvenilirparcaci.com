@@ -239,7 +239,8 @@ Deno.serve(async (req: Request) => {
             if (intakeReadError) throw intakeReadError;
             if (intake.listing_id) continue;
 
-            const listingId = crypto.randomUUID();
+            // Intake UUID doubles as the draft UUID so Meta retries cannot orphan duplicate photo copies.
+            const listingId = intake.id;
             const extension = intake.media_mime_type === "image/png" ? "png"
               : intake.media_mime_type === "image/webp" ? "webp" : "jpg";
             const targetKey = `drafts/${listingId}/${messageId}.${extension}`;
