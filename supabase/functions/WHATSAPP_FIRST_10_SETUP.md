@@ -38,7 +38,7 @@ Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ar
 
 - Meta Business Suite Inbox'ta mesajların görünmesi tek başına Cloud API webhook'unun çalıştığını kanıtlamaz.
 - Bu kaynak kodu PR üzerinden inceleme içindir; migration veya Edge Function canlı Supabase projesine otomatik uygulanmaz.
-- Yönetici inceleme ekranı ve gerçek ilan taslağına dönüştürme adımı tamamlanmadan pilot mesajlarını üretimden göndermeyin.
+- Migration ve Edge Function dağıtımı, Meta webhook aboneliği, yönetici paneli testi ve Cihat Hyundai ile kontrollü uçtan uca deneme tamamlanmadan üretim kullanımına geçmeyin.
 - Token ve App Secret değerlerini GitHub'a, sohbete veya HTML dosyalarına yazmayın.
 
 
