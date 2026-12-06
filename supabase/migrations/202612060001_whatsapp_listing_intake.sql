@@ -64,7 +64,7 @@ begin
   where id = p_intake_id
   for update;
 
-  if not found or v_intake.status <> 'waiting_title' then
+  if not found or v_intake.status not in ('waiting_title', 'ambiguous') then
     return jsonb_build_object('ok', false, 'reason', 'not_waiting');
   end if;
 
