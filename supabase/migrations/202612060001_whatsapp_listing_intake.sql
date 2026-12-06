@@ -48,7 +48,7 @@ create or replace function public.pair_whatsapp_listing_intake(
   p_title_message_id text
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 declare
@@ -148,7 +148,7 @@ begin
   if v_intake.status <> 'needs_review' or length(trim(coalesce(v_intake.title, ''))) < 5 then
     raise exception 'Kayıt otomatik taslak oluşturmaya uygun değil.';
   end if;
-  if p_part_type not in ('new','used') then raise exception 'Parça türü geçersiz.'; end if;
+  if p_part_type is null or p_part_type not in ('new','used') then raise exception 'Parça türü geçersiz.'; end if;
   if not exists (select 1 from public.categories where id = p_category_id and is_active) then
     raise exception 'Kategori geçersiz.';
   end if;
