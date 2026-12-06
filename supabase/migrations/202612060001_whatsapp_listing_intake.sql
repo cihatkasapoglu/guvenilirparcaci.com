@@ -188,7 +188,7 @@ select f.id, 10, 0, (now() at time zone 'Asia/Istanbul')::date, true
 from public.firms f
 where f.status = 'active'
 on conflict (firm_id) do update
-set quota = 10, is_active = true, updated_at = now();
+set quota = 10, updated_at = now();
 
 
 -- Create a private, unpublished listing draft from a matched WhatsApp photo + title.
@@ -259,3 +259,50 @@ revoke all on function public.create_whatsapp_draft_listing(uuid, uuid, bigint, 
   from public, anon, authenticated;
 grant execute on function public.create_whatsapp_draft_listing(uuid, uuid, bigint, text, text, text)
   to service_role;
+
+
+-- Reject an intake and release its daily reservation atomically.
+create or replace function public.reject_whatsapp_listing_intake(p_intake_id uuid)
+returns boolean
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_intake public.whatsapp_listing_intakes%rowtype;
+  v_campaign public.whatsapp_listing_campaigns%rowtype;
+  v_today date := (now() at time zone 'Asia/Istanbul')::date;
+begin
+  select * into v_intake
+  from public.whatsapp_listing_intakes
+  where id = p_intake_id
+  for update;
+
+  if not found or v_intake.status not in ('waiting_title','needs_review','ambiguous') then
+    return false;
+  end if;
+
+  update public.whatsapp_listing_intakes
+  set status = 'rejected', updated_at = now()
+  where id = p_intake_id;
+
+  if v_intake.status = 'needs_review' then
+    select * into v_campaign
+    from public.whatsapp_listing_campaigns
+    where id = v_intake.campaign_id
+    for update;
+
+    if found and v_campaign.usage_date = v_today and v_campaign.used_count > 0 then
+      update public.whatsapp_listing_campaigns
+      set used_count = used_count - 1, updated_at = now()
+      where id = v_campaign.id;
+    end if;
+  end if;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.reject_whatsapp_listing_intake(uuid) from public, anon, authenticated;
+grant execute on function public.reject_whatsapp_listing_intake(uuid) to service_role;
+
