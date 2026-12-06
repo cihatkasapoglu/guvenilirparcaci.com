@@ -37,3 +37,8 @@ Bu özellik, Cihat Hyundai için WhatsApp fotoğraf + hemen ardından gelen baş
 - Bu kaynak kodu PR üzerinden inceleme içindir; migration veya Edge Function canlı Supabase projesine otomatik uygulanmaz.
 - Yönetici inceleme ekranı ve gerçek ilan taslağına dönüştürme adımı tamamlanmadan pilot mesajlarını üretimden göndermeyin.
 - Token ve App Secret değerlerini GitHub'a, sohbete veya HTML dosyalarına yazmayın.
+
+
+## Admin review queue
+
+The admin panel includes a **WhatsApp İlk 10 İlan** queue. Administrators can open a short-lived signed link to each private photo and reject an intake. Rejected paired submissions release their reserved campaign slot. This queue is not yet a listing-creation or publishing workflow: an administrator must not treat a queued item as a real listing until the required category, part type, description, price type, province, and district fields are completed in a future conversion step. Nothing is published automatically.
