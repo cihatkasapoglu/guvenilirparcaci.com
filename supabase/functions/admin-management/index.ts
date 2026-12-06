@@ -48,10 +48,21 @@ Deno.serve(async (req) => {
         .in("status", ["waiting_title", "needs_review", "ambiguous"])
         .order("received_at", { ascending: false }).limit(100);
       if (error) return json({ error: "WhatsApp gelen ilan kuyruğu alınamadı." }, 500);
+      const { data: campaigns, error: campaignError } = await admin.from("whatsapp_listing_campaigns")
+        .select("firm_id,quota,used_count,usage_date,is_active");
+      if (campaignError) return json({ error: "Günlük WhatsApp kotası okunamadı." }, 500);
+      const campaignByFirm = new Map((campaigns ?? []).map((c: any) => [c.firm_id, c]));
+      const turkeyDate = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit",
+      }).format(new Date());
       const rows = await Promise.all((data ?? []).map(async (item) => {
         const { data: signed, error: signedError } = await admin.storage
           .from("site-images-drafts").createSignedUrl(item.media_object_key, 900);
-        return { ...item, photo_url: signedError ? null : signed?.signedUrl ?? null };
+        const campaign: any = campaignByFirm.get(item.firm_id);
+        const usedToday = campaign?.usage_date === turkeyDate ? campaign.used_count : 0;
+        return { ...item, photo_url: signedError ? null : signed?.signedUrl ?? null,
+          daily_used: usedToday, daily_quota: campaign?.quota ?? 10,
+          campaign_active: campaign?.is_active ?? false };
       }));
       return json({ success: true, data: rows, total: rows.length });
     }
@@ -69,8 +80,11 @@ Deno.serve(async (req) => {
       if (updateError) return json({ error: "Gelen kayıt reddedilemedi." }, 400);
       if (intake.status === "needs_review") {
         const { data: campaign } = await admin.from("whatsapp_listing_campaigns")
-          .select("used_count").eq("id", intake.campaign_id).maybeSingle();
-        if (campaign && campaign.used_count > 0) {
+          .select("used_count,usage_date").eq("id", intake.campaign_id).maybeSingle();
+        const turkeyDate = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit",
+        }).format(new Date());
+        if (campaign && campaign.usage_date === turkeyDate && campaign.used_count > 0) {
           await admin.from("whatsapp_listing_campaigns")
             .update({ used_count: campaign.used_count - 1, updated_at: new Date().toISOString() })
             .eq("id", intake.campaign_id);
