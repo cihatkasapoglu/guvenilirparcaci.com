@@ -10,7 +10,7 @@ const cors = {
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-async function adminMoveDraftImagesToPublic(admin: ReturnType<typeof createClient>, listingId: string) {
+async function adminMoveDraftImagesToPublic(admin: any, listingId: string) {
   const { data: images, error } = await admin.from("listing_images")
     .select("id,r2_object_key").eq("listing_id", listingId);
   if (error) throw new Error("Fotoğraf kayıtları okunamadı: " + error.message);
@@ -36,7 +36,7 @@ async function adminMoveDraftImagesToPublic(admin: ReturnType<typeof createClien
     if (removeError) console.error("[admin-management] private photo cleanup failed:", key, removeError);
   }
 }
-async function adminMovePublicImagesToDraft(admin: ReturnType<typeof createClient>, listingId: string) {
+async function adminMovePublicImagesToDraft(admin: any, listingId: string) {
   const { data: images, error } = await admin.from("listing_images")
     .select("id,r2_object_key").eq("listing_id", listingId);
   if (error) throw new Error("Fotoğraf kayıtları okunamadı: " + error.message);
