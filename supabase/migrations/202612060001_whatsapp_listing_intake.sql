@@ -140,8 +140,9 @@ language plpgsql
 stable
 security invoker
 set search_path = public
-as $$
+as $
 begin
+  -- An active, explicitly verified route always wins.
   return query
   select f.id, f.phone, f.whatsapp, f.status
   from public.whatsapp_firm_phone_routes r
@@ -155,7 +156,39 @@ begin
     return;
   end if;
 
-  -- Without an explicit active route, only a unique firm WhatsApp number may receive messages. The ordinary contact phone is never used.
+  -- If a route row already claims this number, do not fall back to another
+  -- firm. Only its own inactive route may be activated after the matching
+  -- firm WhatsApp value proves control in the signed inbound webhook.
+  if exists (
+    select 1 from public.whatsapp_firm_phone_routes r
+    where r.phone_e164 = p_sender_phone
+  ) then
+    return query
+    select f.id, f.phone, f.whatsapp, f.status
+    from public.whatsapp_firm_phone_routes r
+    join public.firms f on f.id = r.firm_id
+    where r.phone_e164 = p_sender_phone
+      and r.is_active = false
+      and f.status = 'active'
+      and exists (
+        select 1
+        from (select f.whatsapp as value) n
+        cross join lateral (
+          select regexp_replace(coalesce(n.value, ''), '[^0-9]', '', 'g') as digits
+        ) d
+        where case
+          when length(d.digits) = 12 and left(d.digits, 2) = '90' then d.digits
+          when length(d.digits) = 11 and left(d.digits, 1) = '0' then '90' || right(d.digits, 10)
+          when length(d.digits) = 10 then '90' || d.digits
+          else d.digits
+        end = p_sender_phone
+      )
+    limit 1;
+    return;
+  end if;
+
+  -- No route exists: allow only one unambiguous active firm WhatsApp match.
+  -- The ordinary contact phone is never used for WhatsApp ownership.
   return query
   select f.id, f.phone, f.whatsapp, f.status
   from public.firms f
@@ -176,7 +209,7 @@ begin
   order by f.created_at desc
   limit 2;
 end;
-$$;
+$;
 
 revoke all on function public.find_whatsapp_firm(text) from public, anon, authenticated;
 grant execute on function public.find_whatsapp_firm(text) to service_role;
