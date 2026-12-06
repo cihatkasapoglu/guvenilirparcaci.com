@@ -108,6 +108,7 @@ $("tbody").onclick=async e=>{
   const listing=d.listing;
   $("modalTitle").textContent="İlanı yönetici olarak düzenle";
   $("modalBody").innerHTML=
+   '<div class="field"><label>Gelen ilan fotoğrafları</label><div class="photo-grid">'+d.photos.map(p=>p.url?'<div class="photo-item"><img src="'+escapeHtml(p.url)+'" alt="İlan fotoğrafı" style="height:150px;object-fit:contain"></div>':'').join("")+'</div></div>'+
    '<div class="field"><label>İlan başlığı</label><input id="adminEditTitle" value="'+escapeHtml(listing.title)+'" disabled></div>'+
    '<div class="field"><label>Alt kategori</label><select id="adminSubcategory"><option value="">Alt kategori seçilmedi</option>'+d.subcategories.map(s=>'<option value="'+s.id+'" '+(Number(listing.subcategory_id)===Number(s.id)?'selected':'')+'>'+escapeHtml(s.name)+'</option>').join("")+'</select></div>'+
    '<div class="field"><label>Açıklama</label><textarea id="adminEditDescription" style="min-height:110px">'+escapeHtml(listing.description||"")+'</textarea></div>'+
