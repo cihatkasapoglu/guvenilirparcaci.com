@@ -285,13 +285,26 @@ Deno.serve(async (req) => {
         .eq("id", listingId).maybeSingle();
       if (listingError || !listing) return json({ error: "İlan bulunamadı." }, 404);
       if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar düzenlenebilir." }, 409);
-      const [{ data: compat, error: compatError }, { data: models, error: modelsError }, { data: subcategories, error: subcategoryError }] = await Promise.all([
+      const [{ data: compat, error: compatError }, { data: models, error: modelsError }, { data: subcategories, error: subcategoryError }, { data: images, error: imagesError }] = await Promise.all([
         admin.from("listing_vehicle_compatibilities").select("vehicle_model_id,year_from,year_to").eq("listing_id", listingId),
         admin.from("vehicle_models").select("id,name,vehicle_brands(name)").eq("is_active", true).order("name").limit(1500),
         admin.from("subcategories").select("id,name").eq("category_id", listing.category_id).eq("is_active", true).order("sort_order").order("name"),
+        admin.from("listing_images").select("id,r2_object_key").eq("listing_id", listingId).order("display_order"),
       ]);
-      if (compatError || modelsError || subcategoryError) return json({ error: "İlan düzenleme bilgileri alınamadı." }, 500);
-      return json({ success: true, listing, compatibilities: compat ?? [], subcategories: subcategories ?? [], models: (models ?? []).map((m: any) => ({
+      if (compatError || modelsError || subcategoryError || imagesError) return json({ error: "İlan düzenleme bilgileri alınamadı." }, 500);
+      const photos = await Promise.all((images ?? []).map(async (img: any) => {
+        const key = String(img.r2_object_key ?? "");
+        if (key.startsWith("drafts/")) {
+          const { data: signed } = await admin.storage.from("site-images-drafts").createSignedUrl(key, 900);
+          return { id: img.id, url: signed?.signedUrl ?? null };
+        }
+        if (key.startsWith("listings/")) {
+          const { data: pub } = admin.storage.from("site-images").getPublicUrl(key);
+          return { id: img.id, url: pub?.publicUrl ?? null };
+        }
+        return { id: img.id, url: null };
+      }));
+      return json({ success: true, listing, photos, compatibilities: compat ?? [], subcategories: subcategories ?? [], models: (models ?? []).map((m: any) => ({
         id: m.id, name: m.name, brand: m.vehicle_brands?.name ?? "",
       })) });
     }
