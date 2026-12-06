@@ -109,6 +109,37 @@ $$;
 revoke all on function public.pair_whatsapp_listing_intake(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.pair_whatsapp_listing_intake(uuid, text, text) to service_role;
 
+-- Resolve the inbound sender against normalized firm phone fields without loading every firm into the Edge Function.
+create or replace function public.find_whatsapp_firm(p_sender_phone text)
+returns table(id uuid, phone text, whatsapp text, status text)
+language sql
+stable
+security invoker
+set search_path = public
+as $
+  select f.id, f.phone, f.whatsapp, f.status
+  from public.firms f
+  where f.status = 'active'
+    and exists (
+      select 1
+      from unnest(array[f.phone, f.whatsapp]) as n(value)
+      cross join lateral (
+        select regexp_replace(coalesce(n.value, ''), '[^0-9]', '', 'g') as digits
+      ) d
+      where case
+        when length(d.digits) = 12 and left(d.digits, 2) = '90' then d.digits
+        when length(d.digits) = 11 and left(d.digits, 1) = '0' then '90' || right(d.digits, 10)
+        when length(d.digits) = 10 then '90' || d.digits
+        else d.digits
+      end = p_sender_phone
+    )
+  order by f.created_at desc
+  limit 2;
+$;
+
+revoke all on function public.find_whatsapp_firm(text) from public, anon, authenticated;
+grant execute on function public.find_whatsapp_firm(text) to service_role;
+
 -- Enable daily 10-listing intake for every currently active firm.
 -- New firms are provisioned by the webhook on their first eligible message.
 insert into public.whatsapp_listing_campaigns (firm_id, quota, used_count, usage_date, is_active)
