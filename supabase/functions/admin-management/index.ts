@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
       const slugBase = String(intake.title).toLocaleLowerCase("tr-TR")
         .replaceAll("ı", "i").replaceAll("ğ", "g").replaceAll("ü", "u")
         .replaceAll("ş", "s").replaceAll("ö", "o").replaceAll("ç", "c")
-        .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90);
       const { data: listingId, error: createError } = await admin.rpc("create_whatsapp_draft_listing", {
         p_intake_id: intake.id, p_listing_id: intake.id, p_category_id: categoryId,
