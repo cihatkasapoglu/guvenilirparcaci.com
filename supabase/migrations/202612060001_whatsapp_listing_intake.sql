@@ -40,6 +40,8 @@ alter table public.whatsapp_listing_intakes enable row level security;
 
 revoke all on public.whatsapp_listing_campaigns from anon, authenticated;
 revoke all on public.whatsapp_listing_intakes from anon, authenticated;
+grant all on public.whatsapp_listing_campaigns to service_role;
+grant all on public.whatsapp_listing_intakes to service_role;
 
 -- Atomic pairing and quota reservation. Only the webhook's service-role client may call this.
 create or replace function public.pair_whatsapp_listing_intake(
