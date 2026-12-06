@@ -1,6 +1,6 @@
-# WhatsApp İlk 10 İlan — pilot kurulumu
+# WhatsApp Günlük 10 İlan — pilot kurulumu
 
-Bu özellik, Cihat Hyundai için WhatsApp fotoğraf + hemen ardından gelen başlık mesajlarını güvenli bir inceleme kuyruğuna alır. Fotoğraflar `site-images-drafts` özel bucket'ında tutulur; doğrudan herkese açık ilan fotoğrafı yapılmaz. İlanlar otomatik yayımlanmaz.
+Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ardından gelen başlık mesajlarını alır. Her firma için Türkiye saatiyle takvim günü başına en fazla 10 eşleşmiş ilan kabul edilir. Fotoğraflar `site-images-drafts` özel bucket'ında tutulur; ilanlar otomatik yayımlanmaz.
 
 ## Akış
 
@@ -9,8 +9,11 @@ Bu özellik, Cihat Hyundai için WhatsApp fotoğraf + hemen ardından gelen baş
 - Fotoğraf mesajı özel depoya alınır.
 - Sonraki 15 dakika içinde gelen tek bir metin mesajı, tek bekleyen fotoğraf varsa başlık olarak eşleştirilir.
 - Birden fazla eşleşmemiş fotoğraf varsa ilgili fotoğraflar `ambiguous` olarak işaretlenir; sistem tahmin ederek eşleştirme yapmaz.
-- Eşleşen her fotoğraf + başlık bir `needs_review` kaydı oluşturur ve 10'luk kampanya sayacını atomik olarak artırır.
-- Bu aşama henüz `listings` tablosunda ilan oluşturmaz. Mevcut ilan şeması kategori, parça tipi, fiyat türü, il/ilçe gibi alanları zorunlu tuttuğu için eksik bilgiler boş bırakılabilen ayrı bir gelen ilan kuyruğunda tutulur. Yönetici inceleme ekranı sonraki adımda bu kaydı gerçek ilan taslağına dönüştürecektir.
+- Eşleşen her fotoğraf + başlık günlük 10'luk sayacı atomik olarak artırır.
+- Başlıktan kategori güvenilir anahtar kelimelerle belirlenebiliyorsa sistem otomatik olarak gerçek bir `draft` ilanı oluşturur, fotoğrafı `listing_images` tablosuna bağlar ve firma il/ilçe bilgisini kullanır.
+- Parça türü başlıkta `sıfır/yeni/0 km/sandık` ifadesi varsa `new`, aksi durumda `used`; fiyat türü `ask` olarak atanır.
+- Araç uyumluluğu ve açıklama henüz WhatsApp mesajında bulunmadığı için taslakta tamamlanması gereken alanlar olarak kalır. Bilinmeyen kategori veya 5 karakterden kısa başlıklar yönetici kuyruğunda bekler; sistem kategori uydurmaz.
+- Taslaklar hiçbir zaman otomatik yayımlanmaz. Firma veya yönetici eksik araç uyumluluğu ve açıklamayı tamamladıktan sonra normal ilan yayınlama akışı kullanılmalıdır.
 
 ## Supabase hazırlığı
 
@@ -41,4 +44,4 @@ Bu özellik, Cihat Hyundai için WhatsApp fotoğraf + hemen ardından gelen baş
 
 ## Admin review queue
 
-The admin panel includes a **WhatsApp İlk 10 İlan** queue. Administrators can open a short-lived signed link to each private photo and reject an intake. Rejected paired submissions release their reserved campaign slot. This queue is not yet a listing-creation or publishing workflow: an administrator must not treat a queued item as a real listing until the required category, part type, description, price type, province, and district fields are completed in a future conversion step. Nothing is published automatically.
+The admin panel includes a **WhatsApp Günlük 10 İlan** queue for unmatched titles, ambiguous photo/title pairs, and submissions whose category could not be classified. Administrators can open a short-lived signed link to each private photo and reject an intake. Rejected paired submissions release their reserved daily slot if rejected on the same Turkey-local calendar day. Automatically created listings appear as ordinary unpublished drafts in the firm's seller panel and the admin listings area. Nothing is published automatically.
