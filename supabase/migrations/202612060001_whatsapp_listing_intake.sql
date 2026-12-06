@@ -5,6 +5,7 @@ create table if not exists public.whatsapp_listing_campaigns (
   firm_id uuid not null unique references public.firms(id) on delete cascade,
   quota integer not null default 10 check (quota between 1 and 10),
   used_count integer not null default 0 check (used_count >= 0 and used_count <= quota),
+  usage_date date not null default ((now() at time zone 'Asia/Istanbul')::date),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -71,8 +72,19 @@ begin
   where id = v_intake.campaign_id
   for update;
 
-  if not found or not v_campaign.is_active or v_campaign.used_count >= v_campaign.quota then
-    return jsonb_build_object('ok', false, 'reason', 'quota_reached');
+  if not found or not v_campaign.is_active then
+    return jsonb_build_object('ok', false, 'reason', 'campaign_inactive');
+  end if;
+
+  if v_campaign.usage_date <> (now() at time zone 'Asia/Istanbul')::date then
+    update public.whatsapp_listing_campaigns
+    set used_count = 0, usage_date = (now() at time zone 'Asia/Istanbul')::date, updated_at = now()
+    where id = v_campaign.id;
+    v_campaign.used_count := 0;
+  end if;
+
+  if v_campaign.used_count >= v_campaign.quota then
+    return jsonb_build_object('ok', false, 'reason', 'daily_quota_reached');
   end if;
 
   update public.whatsapp_listing_intakes
@@ -96,10 +108,11 @@ $$;
 revoke all on function public.pair_whatsapp_listing_intake(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.pair_whatsapp_listing_intake(uuid, text, text) to service_role;
 
--- Enable the pilot only for the real, active Cihat Hyundai firm record.
-insert into public.whatsapp_listing_campaigns (firm_id, quota, used_count, is_active)
-select id, 10, 0, true
-from public.firms
-where lower(trim(name)) = 'cihat hyundai' and status = 'active'
+-- Enable daily 10-listing intake for every currently active firm.
+-- New firms are provisioned by the webhook on their first eligible message.
+insert into public.whatsapp_listing_campaigns (firm_id, quota, used_count, usage_date, is_active)
+select f.id, 10, 0, (now() at time zone 'Asia/Istanbul')::date, true
+from public.firms f
+where f.status = 'active'
 on conflict (firm_id) do update
 set quota = 10, is_active = true, updated_at = now();
