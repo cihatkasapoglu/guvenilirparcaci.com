@@ -131,9 +131,11 @@ Deno.serve(async (req) => {
       if (!["waiting_title", "needs_review", "ambiguous"].includes(intake.status)) {
         return json({ error: "Bu kayıt artık reddedilemez." }, 400);
       }
-      const { error: updateError } = await admin.from("whatsapp_listing_intakes")
-        .update({ status: "rejected", updated_at: new Date().toISOString() }).eq("id", intake.id);
+      const { data: rejectedRow, error: updateError } = await admin.from("whatsapp_listing_intakes")
+        .update({ status: "rejected", updated_at: new Date().toISOString() })
+        .eq("id", intake.id).eq("status", intake.status).select("id").maybeSingle();
       if (updateError) return json({ error: "Gelen kayıt reddedilemedi." }, 400);
+      if (!rejectedRow) return json({ error: "Bu kayıt başka bir işlem tarafından zaten güncellendi." }, 409);
       if (intake.status === "needs_review") {
         const { data: campaign } = await admin.from("whatsapp_listing_campaigns")
           .select("used_count,usage_date").eq("id", intake.campaign_id).maybeSingle();
