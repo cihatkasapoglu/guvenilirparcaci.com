@@ -111,7 +111,8 @@ Deno.serve(async (req) => {
         p_object_key: objectKey,
       });
       if (createError) {
-        await admin.storage.from("site-images-drafts").remove([objectKey]);
+        // Keep the private object: a network timeout may hide a committed RPC.
+        // The deterministic intake/listing UUID makes a retry safe.
         return json({ error: createError.message || "Taslak ilan oluşturulamadı." }, 400);
       }
       await admin.storage.from("site-images-drafts").remove([intake.media_object_key]);
