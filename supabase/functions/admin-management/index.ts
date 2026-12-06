@@ -10,6 +10,54 @@ const cors = {
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+async function adminMoveDraftImagesToPublic(admin: ReturnType<typeof createClient>, listingId: string) {
+  const { data: images, error } = await admin.from("listing_images")
+    .select("id,r2_object_key").eq("listing_id", listingId);
+  if (error) throw new Error("Fotoğraf kayıtları okunamadı: " + error.message);
+  if (!images?.length || images.length > 5) throw new Error("İlanın 1-5 fotoğrafı olmalıdır.");
+  for (const image of images) {
+    const key = String(image.r2_object_key ?? "");
+    if (key.startsWith("listings/" + listingId + "/")) continue;
+    if (!key.startsWith("drafts/" + listingId + "/")) throw new Error("Fotoğrafın taslak depolama yolu geçersiz.");
+    const publicKey = key.replace(/^drafts\//, "listings/");
+    const { data: file, error: downloadError } = await admin.storage.from("site-images-drafts").download(key);
+    if (downloadError || !file) throw new Error("Taslak fotoğrafı okunamadı: " + key);
+    const { error: uploadError } = await admin.storage.from("site-images").upload(publicKey, file, {
+      contentType: file.type || "image/jpeg", upsert: true,
+    });
+    if (uploadError) throw new Error("Fotoğraf yayın alanına aktarılamadı: " + uploadError.message);
+    const { error: updateError } = await admin.from("listing_images").update({ r2_object_key: publicKey })
+      .eq("id", image.id).eq("listing_id", listingId);
+    if (updateError) {
+      await admin.storage.from("site-images").remove([publicKey]);
+      throw new Error("Fotoğraf kaydı güncellenemedi: " + updateError.message);
+    }
+    const { error: removeError } = await admin.storage.from("site-images-drafts").remove([key]);
+    if (removeError) console.error("[admin-management] private photo cleanup failed:", key, removeError);
+  }
+}
+async function adminMovePublicImagesToDraft(admin: ReturnType<typeof createClient>, listingId: string) {
+  const { data: images, error } = await admin.from("listing_images")
+    .select("id,r2_object_key").eq("listing_id", listingId);
+  if (error) throw new Error("Fotoğraf kayıtları okunamadı: " + error.message);
+  for (const image of images ?? []) {
+    const key = String(image.r2_object_key ?? "");
+    if (!key.startsWith("listings/" + listingId + "/")) continue;
+    const draftKey = key.replace(/^listings\//, "drafts/");
+    const { data: file, error: downloadError } = await admin.storage.from("site-images").download(key);
+    if (downloadError || !file) throw new Error("Yayın fotoğrafı taslak alana geri alınamadı: " + key);
+    const { error: uploadError } = await admin.storage.from("site-images-drafts").upload(draftKey, file, {
+      contentType: file.type || "image/jpeg", upsert: true,
+    });
+    if (uploadError) throw new Error("Fotoğraf taslak alana geri alınamadı: " + uploadError.message);
+    const { error: updateError } = await admin.from("listing_images").update({ r2_object_key: draftKey })
+      .eq("id", image.id).eq("listing_id", listingId);
+    if (updateError) throw new Error("Fotoğraf kaydı taslak alana döndürülemedi: " + updateError.message);
+    await admin.storage.from("site-images").remove([key]);
+  }
+}
+
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -226,6 +274,104 @@ Deno.serve(async (req) => {
       if (error) return json({ error: "Firma durumu değiştirilemedi." }, 400);
       await admin.from("admin_logs").insert({ admin_user_id: user.id, action: "firm_status_updated", target_type: "firm", target_id: firm.id, details: { status: body.status } });
       return json({ success: true, firm });
+    }
+
+
+    if (action === "admin_listing_details") {
+      const listingId = typeof body.listingId === "string" ? body.listingId : "";
+      if (!listingId) return json({ error: "İlan numarası gereklidir." }, 400);
+      const { data: listing, error: listingError } = await admin.from("listings")
+        .select("id,firm_id,category_id,subcategory_id,part_type,title,description,fuel_type,engine_code,oem_number,price_type,price_try,status")
+        .eq("id", listingId).maybeSingle();
+      if (listingError || !listing) return json({ error: "İlan bulunamadı." }, 404);
+      if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar düzenlenebilir." }, 409);
+      const [{ data: compat, error: compatError }, { data: models, error: modelsError }] = await Promise.all([
+        admin.from("listing_vehicle_compatibilities").select("vehicle_model_id,year_from,year_to").eq("listing_id", listingId),
+        admin.from("vehicle_models").select("id,name,vehicle_brands(name)").eq("is_active", true).order("name").limit(1500),
+      ]);
+      if (compatError || modelsError) return json({ error: "İlan düzenleme bilgileri alınamadı." }, 500);
+      return json({ success: true, listing, compatibilities: compat ?? [], models: (models ?? []).map((m: any) => ({
+        id: m.id, name: m.name, brand: m.vehicle_brands?.name ?? "",
+      })) });
+    }
+
+    if (action === "admin_save_listing") {
+      const listingId = typeof body.listingId === "string" ? body.listingId : "";
+      const description = typeof body.description === "string" ? body.description.trim() : "";
+      const fuelType = typeof body.fuelType === "string" ? body.fuelType.trim() : "";
+      const engineCode = typeof body.engineCode === "string" ? body.engineCode.trim() : "";
+      const oemNumber = typeof body.oemNumber === "string" ? body.oemNumber.trim() : "";
+      const modelIds = Array.isArray(body.modelIds) ? body.modelIds.map(Number) : [];
+      const yearFrom = body.yearFrom === "" || body.yearFrom == null ? null : Number(body.yearFrom);
+      const yearTo = body.yearTo === "" || body.yearTo == null ? null : Number(body.yearTo);
+      if (!listingId || description.length < 2 || description.length > 10000 ||
+          modelIds.length < 1 || modelIds.length > 20 ||
+          modelIds.some((id: number) => !Number.isSafeInteger(id) || id < 1) ||
+          (yearFrom !== null && (!Number.isInteger(yearFrom) || yearFrom < 1900 || yearFrom > 2100)) ||
+          (yearTo !== null && (!Number.isInteger(yearTo) || yearTo < 1900 || yearTo > 2100)) ||
+          (yearFrom !== null && yearTo !== null && yearTo < yearFrom)) {
+        return json({ error: "Açıklama, en az bir araç modeli ve geçerli model yılı bilgisi girin." }, 400);
+      }
+      const { data: listing, error: readError } = await admin.from("listings")
+        .select("id,firm_id,category_id,subcategory_id,part_type,title,slug,price_type,price_try,status")
+        .eq("id", listingId).maybeSingle();
+      if (readError || !listing) return json({ error: "İlan bulunamadı." }, 404);
+      if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar düzenlenebilir." }, 409);
+      const { data: savedId, error: saveError } = await admin.rpc("save_firm_listing", {
+        p_firm_id: listing.firm_id,
+        p_listing_id: listingId,
+        p_payload: {
+          category_id: listing.category_id, subcategory_id: listing.subcategory_id,
+          part_type: listing.part_type, title: listing.title, slug: listing.slug,
+          description, fuel_type: fuelType, engine_code: engineCode, oem_number: oemNumber,
+          price_type: listing.price_type, price_try: listing.price_type === "ask" ? null : listing.price_try,
+        },
+        p_compatibilities: modelIds.map((vehicle_model_id: number) => ({
+          vehicle_model_id, year_from: yearFrom, year_to: yearTo,
+        })),
+      });
+      if (saveError) return json({ error: saveError.message || "İlan bilgileri kaydedilemedi." }, 400);
+      await admin.from("admin_logs").insert({
+        admin_user_id: user.id, action: "admin_listing_edited", target_type: "listing",
+        target_id: listingId, details: { model_ids: modelIds, year_from: yearFrom, year_to: yearTo },
+      });
+      return json({ success: true, listingId: savedId });
+    }
+
+    if (action === "admin_publish_listing") {
+      const listingId = typeof body.listingId === "string" ? body.listingId : "";
+      if (!listingId) return json({ error: "İlan numarası gereklidir." }, 400);
+      const { data: listing, error: readError } = await admin.from("listings")
+        .select("id,firm_id,status,description").eq("id", listingId).maybeSingle();
+      if (readError || !listing) return json({ error: "İlan bulunamadı." }, 404);
+      if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar yayına alınabilir." }, 409);
+      if (!listing.description || listing.description.trim().length < 2 ||
+          listing.description.startsWith("WhatsApp üzerinden otomatik oluşturulan taslaktır")) {
+        return json({ error: "Önce ilan açıklamasını yönetici olarak tamamlayın." }, 409);
+      }
+      const { count: compatibilityCount, error: compatibilityError } = await admin.from("listing_vehicle_compatibilities")
+        .select("id", { count: "exact", head: true }).eq("listing_id", listingId);
+      if (compatibilityError) return json({ error: "Araç uyumluluğu kontrol edilemedi." }, 500);
+      if (!compatibilityCount) return json({ error: "Önce en az bir araç marka/model uyumluluğu ekleyin." }, 409);
+      const { data: published, error: publishError } = await admin.rpc("publish_firm_listing", {
+        p_firm_id: listing.firm_id, p_listing_id: listingId,
+      });
+      if (publishError) return json({ error: publishError.message || "İlan yayınlanamadı." }, 400);
+      try {
+        await adminMoveDraftImagesToPublic(admin, listingId);
+      } catch (moveError) {
+        const detail = moveError instanceof Error ? moveError.message : String(moveError);
+        await admin.from("listings").update({ status: "withdrawn" }).eq("id", listingId).eq("firm_id", listing.firm_id);
+        try { await adminMovePublicImagesToDraft(admin, listingId); } catch (rollbackError) {
+          console.error("[admin-management] image rollback failed:", rollbackError);
+        }
+        return json({ error: "İlan yayınlanamadı; fotoğraflar güvenli taslak alanına geri alındı.", detail }, 500);
+      }
+      await admin.from("admin_logs").insert({
+        admin_user_id: user.id, action: "admin_listing_published", target_type: "listing",
+        target_id: listingId, details: { firm_id: listing.firm_id },
+      });
+      return json({ success: true, listingId, published });
     }
 
     if (action === "moderate_listing") {
