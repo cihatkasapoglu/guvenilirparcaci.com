@@ -51,11 +51,13 @@ begin
       and regexp_replace(coalesce(f.whatsapp, ''), '[^0-9]', '', 'g') in
         (v_digits, '0' || right(v_digits, 10), right(v_digits, 10))
   ) then
+    -- New or changed numbers remain inactive until the number itself sends
+    -- an inbound WhatsApp message; the webhook then verifies control.
     insert into public.whatsapp_firm_phone_routes
       (phone_e164, firm_id, is_active)
-    values (v_digits, new.id, true)
+    values (v_digits, new.id, false)
     on conflict (phone_e164) do update
-      set firm_id = excluded.firm_id, is_active = true, updated_at = now()
+      set updated_at = now()
       where public.whatsapp_firm_phone_routes.firm_id = excluded.firm_id;
   end if;
 
