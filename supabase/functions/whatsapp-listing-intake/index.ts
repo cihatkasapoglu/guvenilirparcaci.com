@@ -11,6 +11,38 @@ function normalizePhone(value: string): string {
   return digits;
 }
 
+function categoryForTitle(title: string): number | null {
+  const t = title.toLocaleLowerCase("tr-TR");
+  const rules: Array<[number, RegExp]> = [
+    [2, /şanzıman|sanziman|vites|debriyaj|volan/],
+    [3, /kapı|kapi|kaput|çamurluk|camurluk|tampon|bagaj|panjur|marşpiyel|kaporta|karoser/],
+    [7, /fren|kaliper|balata|abs|fren diski/],
+    [8, /klima|kalorifer|radyatör|radyator|soğutma|sogutma|fan motoru|kompresör|kompresor/],
+    [9, /egzoz|katalizör|katalizor|susturucu|partikül|partikul/],
+    [10, /filtre/],
+    [12, /jant|lastik|bijon|stepne/],
+    [5, /enjektör|enjektor|yakıt pompası|yakit pompasi|benzin pompası|mazot pompası|ateşleme|atesleme|bobin|buji/],
+    [6, /aks|rot başı|rot basi|amortisör|amortisor|salıncak|salincak|direksiyon|porya/],
+    [4, /far|stop lambası|stop lambasi|sinyal|ayna|alternatör|alternator|marş motoru|mars motoru|tesisat|beyin|ecu|sensör|sensor/],
+    [1, /motor|silindir|piston|krank|subap|supap|turbo|sandık|sandak|silindir kapağı|silindir kapagi/],
+    [11, /manifold|kasnak|kayış|kayis|zincir|mekanik|pompa|rulman/],
+  ];
+  return rules.find(([, pattern]) => pattern.test(t))?.[0] ?? null;
+}
+
+function partTypeForTitle(title: string): "new" | "used" {
+  return /sıfır|sifir|yeni|0\s*km|sandık|sandak/i.test(title) ? "new" : "used";
+}
+
+function listingSlug(title: string): string {
+  const base = title.toLocaleLowerCase("tr-TR")
+    .replaceAll("ı", "i").replaceAll("ğ", "g").replaceAll("ü", "u")
+    .replaceAll("ş", "s").replaceAll("ö", "o").replaceAll("ç", "c")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90);
+  return (base || "whatsapp-ilan") + "-" + crypto.randomUUID().slice(0, 8);
+}
+
 async function validSignature(raw: string, signature: string | null, secret: string): Promise<boolean> {
   if (!signature?.startsWith("sha256=")) return false;
   const key = await crypto.subtle.importKey(
@@ -182,12 +214,63 @@ Deno.serve(async (req: Request) => {
               if (error) throw error;
               continue;
             }
-            const { error: pairError } = await supabase.rpc("pair_whatsapp_listing_intake", {
+            const { data: paired, error: pairError } = await supabase.rpc("pair_whatsapp_listing_intake", {
               p_intake_id: candidates[0].id,
               p_title: title,
               p_title_message_id: messageId,
             });
             if (pairError) throw pairError;
+            if (!paired?.ok) continue;
+
+            // Create a real but unpublished listing draft when the title maps
+            // confidently to a known category. Unknown categories remain in the
+            // admin review queue rather than being assigned a misleading category.
+            const categoryId = title.length >= 5 ? categoryForTitle(title) : null;
+            if (categoryId === null) continue;
+
+            const { data: intake, error: intakeReadError } = await supabase
+              .from("whatsapp_listing_intakes")
+              .select("id,title,media_object_key,media_mime_type,listing_id")
+              .eq("id", candidates[0].id).single();
+            if (intakeReadError) throw intakeReadError;
+            if (intake.listing_id) continue;
+
+            const listingId = crypto.randomUUID();
+            const extension = intake.media_mime_type === "image/png" ? "png"
+              : intake.media_mime_type === "image/webp" ? "webp" : "jpg";
+            const targetKey = `drafts/${listingId}/${messageId}.${extension}`;
+            const { data: photo, error: photoError } = await supabase.storage
+              .from("site-images-drafts").download(intake.media_object_key);
+            if (photoError || !photo) throw new Error("Eşleşen WhatsApp fotoğrafı taslak ilana aktarılamadı.");
+
+            const { error: targetUploadError } = await supabase.storage
+              .from("site-images-drafts").upload(targetKey, photo, {
+                contentType: intake.media_mime_type, upsert: false,
+              });
+            if (targetUploadError && !String(targetUploadError.message).toLowerCase().includes("already exists")) {
+              throw targetUploadError;
+            }
+
+            const { data: createdListingId, error: createListingError } = await supabase.rpc(
+              "create_whatsapp_draft_listing",
+              {
+                p_intake_id: intake.id,
+                p_listing_id: listingId,
+                p_category_id: categoryId,
+                p_part_type: partTypeForTitle(title),
+                p_slug: listingSlug(title),
+                p_object_key: targetKey,
+              },
+            );
+            if (createListingError) {
+              await supabase.storage.from("site-images-drafts").remove([targetKey]);
+              throw createListingError;
+            }
+            if (createdListingId) {
+              const { error: cleanupError } = await supabase.storage
+                .from("site-images-drafts").remove([intake.media_object_key]);
+              if (cleanupError) console.error("[whatsapp-listing-intake] source photo cleanup failed", cleanupError);
+            }
           }
         }
       }
