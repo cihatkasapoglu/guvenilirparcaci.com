@@ -67,6 +67,30 @@ Deno.serve(async (req) => {
       return json({ success: true, data: rows, total: rows.length });
     }
 
+    if (action === "set_whatsapp_intake_title") {
+      const intakeId = typeof body.intakeId === "string" ? body.intakeId : "";
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      if (!intakeId || title.length < 5 || title.length > 65) {
+        return json({ error: "Başlık 5-65 karakter arasında olmalıdır." }, 400);
+      }
+      const { data: intake, error: readError } = await admin.from("whatsapp_listing_intakes")
+        .select("id,status,listing_id").eq("id", intakeId).maybeSingle();
+      if (readError || !intake) return json({ error: "WhatsApp kaydı bulunamadı." }, 404);
+      if (intake.listing_id || !["waiting_title", "ambiguous"].includes(intake.status)) {
+        return json({ error: "Bu kayıt için başlık girilemez." }, 409);
+      }
+      const { data: paired, error: pairError } = await admin.rpc("pair_whatsapp_listing_intake", {
+        p_intake_id: intake.id, p_title: title, p_title_message_id: "admin:" + crypto.randomUUID(),
+      });
+      if (pairError) return json({ error: "Başlık kaydedilemedi." }, 500);
+      if (!paired?.ok) return json({ error: "Başlık kaydedilemedi: " + (paired?.reason || "işlem başarısız") }, 409);
+      await admin.from("admin_logs").insert({
+        admin_user_id: user.id, action: "whatsapp_intake_title_set",
+        target_type: "whatsapp_listing_intake", target_id: intake.id, details: { title },
+      });
+      return json({ success: true });
+    }
+
     if (action === "whatsapp_intake_categories") {
       const { data, error } = await admin.from("categories")
         .select("id,name").eq("is_active", true).order("sort_order").order("name");
