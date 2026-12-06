@@ -130,6 +130,7 @@ Deno.serve(async (req: Request) => {
           const { data: memberships, error: membershipError } = await supabase
             .from("memberships").select("id")
             .eq("firm_id", firm.id).eq("status", "active")
+            .lte("starts_at", new Date().toISOString())
             .gt("ends_at", new Date().toISOString()).limit(1);
           if (membershipError) throw membershipError;
           if (!memberships?.length) continue;
