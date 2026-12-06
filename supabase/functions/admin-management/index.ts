@@ -67,6 +67,61 @@ Deno.serve(async (req) => {
       return json({ success: true, data: rows, total: rows.length });
     }
 
+    if (action === "whatsapp_intake_categories") {
+      const { data, error } = await admin.from("categories")
+        .select("id,name").eq("is_active", true).order("sort_order").order("name");
+      if (error) return json({ error: "Kategoriler alınamadı." }, 500);
+      return json({ success: true, data: data ?? [] });
+    }
+
+    if (action === "convert_whatsapp_intake") {
+      const intakeId = typeof body.intakeId === "string" ? body.intakeId : "";
+      const categoryId = Number(body.categoryId);
+      const partType = body.partType;
+      if (!intakeId || !Number.isInteger(categoryId) || !["new", "used"].includes(partType)) {
+        return json({ error: "Kategori ve parça türü seçilmelidir." }, 400);
+      }
+      const { data: intake, error: intakeError } = await admin.from("whatsapp_listing_intakes")
+        .select("id,firm_id,title,photo_message_id,media_object_key,media_mime_type,status,listing_id")
+        .eq("id", intakeId).maybeSingle();
+      if (intakeError || !intake) return json({ error: "WhatsApp kaydı bulunamadı." }, 404);
+      if (intake.listing_id) return json({ success: true, listingId: intake.listing_id });
+      if (intake.status !== "needs_review" || !intake.title || intake.title.length < 5) {
+        return json({ error: "Bu kayıt henüz taslak ilana dönüştürülemez." }, 400);
+      }
+      const extension = intake.media_mime_type === "image/png" ? "png"
+        : intake.media_mime_type === "image/webp" ? "webp" : "jpg";
+      const objectKey = `drafts/${intake.id}/${intake.photo_message_id}.${extension}`;
+      const { data: photo, error: photoError } = await admin.storage
+        .from("site-images-drafts").download(intake.media_object_key);
+      if (photoError || !photo) return json({ error: "WhatsApp fotoğrafı okunamadı." }, 500);
+      const { error: uploadError } = await admin.storage.from("site-images-drafts")
+        .upload(objectKey, photo, { contentType: intake.media_mime_type, upsert: false });
+      if (uploadError && !String(uploadError.message).toLowerCase().includes("already exists")) {
+        return json({ error: "Fotoğraf taslak alana aktarılamadı." }, 500);
+      }
+      const slugBase = String(intake.title).toLocaleLowerCase("tr-TR")
+        .replaceAll("ı", "i").replaceAll("ğ", "g").replaceAll("ü", "u")
+        .replaceAll("ş", "s").replaceAll("ö", "o").replaceAll("ç", "c")
+        .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90);
+      const { data: listingId, error: createError } = await admin.rpc("create_whatsapp_draft_listing", {
+        p_intake_id: intake.id, p_listing_id: intake.id, p_category_id: categoryId,
+        p_part_type: partType, p_slug: (slugBase || "whatsapp-ilan") + "-" + crypto.randomUUID().slice(0, 8),
+        p_object_key: objectKey,
+      });
+      if (createError) {
+        await admin.storage.from("site-images-drafts").remove([objectKey]);
+        return json({ error: createError.message || "Taslak ilan oluşturulamadı." }, 400);
+      }
+      await admin.storage.from("site-images-drafts").remove([intake.media_object_key]);
+      await admin.from("admin_logs").insert({
+        admin_user_id: user.id, action: "whatsapp_intake_converted",
+        target_type: "listing", target_id: listingId, details: { intake_id: intake.id, category_id: categoryId, part_type: partType },
+      });
+      return json({ success: true, listingId });
+    }
+
     if (action === "reject_whatsapp_intake") {
       if (typeof body.intakeId !== "string") return json({ error: "Gelen kayıt numarası gereklidir." }, 400);
       const { data: intake, error: readError } = await admin.from("whatsapp_listing_intakes")
