@@ -1,0 +1,49 @@
+name: WhatsApp Intake Database Test
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "supabase/config.toml"
+      - ".github/workflows/whatsapp-intake-database-test.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "supabase/config.toml"
+      - ".github/workflows/whatsapp-intake-database-test.yml"
+
+concurrency:
+  group: whatsapp-intake-db-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  migration-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start isolated local Supabase stack
+        run: supabase start
+
+      - name: Apply every migration to the disposable local database
+        run: supabase db reset
+      - name: Run WhatsApp intake pgTAP tests
+        run: supabase test db supabase/tests/whatsapp_intake.test.sql
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup

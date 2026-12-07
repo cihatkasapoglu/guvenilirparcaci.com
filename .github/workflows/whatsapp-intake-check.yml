@@ -1,0 +1,55 @@
+name: WhatsApp Intake Type Check
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/whatsapp-listing-intake/**"
+      - "supabase/functions/tests/**"
+      - "supabase/functions/admin-management/**"
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - ".github/workflows/whatsapp-intake-check.yml"
+  push:
+    branches:
+      - main
+      - feature/whatsapp-first-10-intake
+    paths:
+      - "supabase/functions/whatsapp-listing-intake/**"
+      - "supabase/functions/tests/**"
+      - "supabase/functions/admin-management/**"
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - ".github/workflows/whatsapp-intake-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Syntax-check admin panel JavaScript
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("admin-panel/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
+          inline = [script for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline admin panel script found")
+          Path("/tmp/admin-panel.js").write_text("\n".join(inline), encoding="utf-8")
+          PY
+          node --check /tmp/admin-panel.js
+      - name: Type-check WhatsApp webhook
+        run: deno check supabase/functions/whatsapp-listing-intake/index.ts
+      - name: Run WhatsApp intake unit tests
+        run: deno test supabase/functions/tests/whatsapp-listing-intake-test.ts
+      - name: Type-check admin function
+        run: deno check supabase/functions/admin-management/index.ts

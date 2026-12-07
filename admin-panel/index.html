@@ -22,7 +22,7 @@
 <main id="app" class="hidden">
 <div class="grid" id="stats"></div>
 <nav class="nav" id="nav">
-<button data-kind="payments" class="active">Ödeme bildirimleri</button><button data-kind="firms">Firmalar</button><button data-kind="membership_reminders">Üyelik takibi</button><button data-kind="listings">İlanlar</button><button data-kind="complaints">Şikâyetler</button><button data-kind="packages">Paketler</button><button data-kind="featured">Öne çıkarılanlar</button><button data-kind="admin_logs">Yönetici kayıtları</button>
+<button data-kind="payments" class="active">Ödeme bildirimleri</button><button data-kind="whatsapp_intakes">WhatsApp Günlük 10 İlan</button><button data-kind="firms">Firmalar</button><button data-kind="membership_reminders">Üyelik takibi</button><button data-kind="listings">İlanlar</button><button data-kind="complaints">Şikâyetler</button><button data-kind="packages">Paketler</button><button data-kind="featured">Öne çıkarılanlar</button><button data-kind="admin_logs">Yönetici kayıtları</button>
 </nav>
 <section class="panel">
 <div class="toolbar"><h2 id="sectionTitle" style="margin:0 auto 0 0">Ödeme bildirimleri</h2><button class="secondary" id="featuredSettings">Öne çıkarma fiyatı</button><button class="secondary" id="bankSettings">Banka hesap bilgileri</button><button class="secondary" id="refresh">Yenile</button></div>
@@ -40,7 +40,7 @@ const configured=!SUPABASE_URL.includes("_BURAYA")&&!SUPABASE_ANON_KEY.includes(
 const supabase=configured?createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const $=id=>document.getElementById(id);
 let currentKind="payments",page=1,total=0,pendingAction=null;
-const labels={membership_reminders:"Üyelik süresi gelen firmalar",payments:"Ödeme bildirimleri",firms:"Firmalar",listings:"İlanlar",complaints:"Şikâyetler",packages:"Üyelik paketleri",featured:"Öne çıkarılan ilanlar",admin_logs:"Yönetici işlem kayıtları"};
+const labels={whatsapp_intakes:"WhatsApp Günlük 10 İlan kuyruğu",membership_reminders:"Üyelik süresi gelen firmalar",payments:"Ödeme bildirimleri",firms:"Firmalar",listings:"İlanlar",complaints:"Şikâyetler",packages:"Üyelik paketleri",featured:"Öne çıkarılan ilanlar",admin_logs:"Yönetici işlem kayıtları"};
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function showMessage(msg,error=false){$("message").textContent=msg;$("message").className="notice"+(error?" error":"");}
 async function api(payload){
@@ -58,12 +58,13 @@ function cell(v){return '<td>'+escapeHtml(v??"—")+'</td>'}
 async function loadList(){
  $("sectionTitle").textContent=labels[currentKind];$("pageLabel").textContent=page;
  try{
- const d=currentKind==="membership_reminders"?await api({action:"membership_reminders"}):await api({action:currentKind==="admin_logs"?"admin_logs":"list",kind:currentKind,page,pageSize:20});total=d.total??d.data.length;
+ const d=currentKind==="membership_reminders"?await api({action:"membership_reminders"}):currentKind==="whatsapp_intakes"?await api({action:"whatsapp_intakes"}):await api({action:currentKind==="admin_logs"?"admin_logs":"list",kind:currentKind,page,pageSize:20});total=d.total??d.data.length;
  let heads=[],rows=[];
  if(currentKind==="membership_reminders"){heads=["Firma","WhatsApp","Paket","Üyelik bitişi","Durum","İşlem"];rows=d.data.map(x=>{const end=new Date(x.ends_at),remainingDays=Math.ceil((new Date(end.getFullYear(),end.getMonth(),end.getDate())-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/86400000),expired=remainingDays<0,phone=String(x.firms?.whatsapp||x.firms?.phone||"").replace(/\\D/g,"");const wa=phone.startsWith("0")?"90"+phone.slice(1):phone.startsWith("90")?phone:phone;const date=end.toLocaleDateString("tr-TR");const message=expired?"Merhaba "+x.firms?.name+", GüvenilirParçacı üyeliğiniz "+date+" tarihinde sona ermiştir. İlanlarınızın yeniden yayınlanabilmesi için üyeliğinizi yenileyebilirsiniz. Ödeme bilgileri için yönetici panelimizdeki Üyelik ve ödeme bölümünü inceleyebilirsiniz. İyi günler dileriz.":"Merhaba "+x.firms?.name+", GüvenilirParçacı üyeliğinizin "+date+" tarihinde sona ereceğini hatırlatmak isteriz. Hizmetinizin kesintisiz devam etmesi için üyeliğinizi yenileyebilirsiniz. Ödeme bilgileri için yönetici panelimizdeki Üyelik ve ödeme bölümünü inceleyebilirsiniz. İyi günler dileriz.";const link=wa?'https://wa.me/'+wa+'?text='+encodeURIComponent(message):'';return [x.firms?.name, x.firms?.whatsapp||x.firms?.phone||"Telefon yok",x.packages?.name,date,expired?Math.abs(remainingDays)+" gün önce sona erdi":remainingDays===0?"Bugün sona eriyor":remainingDays+" gün içinde bitiyor",link?'<div class="actions"><a class="button secondary" style="text-decoration:none" target="_blank" rel="noopener" href="'+escapeHtml(link)+'">WhatsApp’tan hatırlat</a></div>':"WhatsApp numarası yok"];});}
+ if(currentKind==="whatsapp_intakes"){heads=["Başlık","Firma","Gönderen","Bugünkü kota","Alınma zamanı","Durum","İşlem"];rows=d.data.map(x=>[x.title||"Başlık bekleniyor",x.firms?.name,x.sender_phone,(x.daily_used??0)+"/"+(x.daily_quota??10),new Date(x.received_at).toLocaleString("tr-TR"),({waiting_title:"Başlık bekleniyor",needs_review:"İnceleme bekliyor",ambiguous:"Eşleşme belirsiz"}[x.status]||x.status),actionButtons([(x.photo_url?'<a class="secondary" style="text-decoration:none;padding:7px 9px;border-radius:8px" target="_blank" rel="noopener" href="'+escapeHtml(x.photo_url)+'">Fotoğrafı aç</a>':'Fotoğraf yok'),...(x.status==="needs_review"&&String(x.title||"").length>=5?[btn("Taslak oluştur","convert_whatsapp_intake",x.id)]:[]),...(["waiting_title","ambiguous"].includes(x.status)?[btn("Başlık gir","set_whatsapp_intake_title",x.id)]:[]),btn("Reddet","reject_whatsapp_intake",x.id,"danger")])]);}
  if(currentKind==="payments"){heads=["Tarih","Firma","Paket","Gönderen","Tutar","Durum","İşlem"];rows=d.data.map(x=>[x.submitted_at,x.firms?.name,x.packages?.name,x.sender_name,(x.amount_try??"")+" TL",x.status,actionButtons([btn("Onayla","approve_payment",x.id),btn("Reddet","reject_payment",x.id,"danger")])]);}
  if(currentKind==="firms"){heads=["Firma","E-posta","Telefon","Konum","Durum","İşlem"];rows=d.data.map(x=>[x.name,x.email,x.phone,x.province+" / "+x.district,x.status,actionButtons(['<button class="secondary" data-act="toggle_firm" data-id="'+escapeHtml(x.id)+'" data-next="'+(x.status==="suspended"?"active":"suspended")+'">'+(x.status==="suspended"?"Aktifleştir":"Askıya al")+'</button>'])]);}
- if(currentKind==="listings"){heads=["İlan No","İlan","Firma","Konum","Fiyat","Görüntülenme","Durum","İşlem"];rows=d.data.map(x=>[x.listing_number,x.title,x.firms?.name,x.province+" / "+x.district,x.price_type==="ask"?"Fiyat sorunuz":(x.price_try+" TL"),x.view_count,x.status,actionButtons([btn("Yayından kaldır","moderate_listing",x.id),btn("Kalıcı kaldır","remove_listing",x.id,"danger")])]);}
+ if(currentKind==="listings"){heads=["İlan No","İlan","Firma","Konum","Fiyat","Görüntülenme","Durum","İşlem"];rows=d.data.map(x=>[x.listing_number,x.title,x.firms?.name,x.province+" / "+x.district,x.price_type==="ask"?"Fiyat sorunuz":(x.price_try+" TL"),x.view_count,x.status,actionButtons((["draft","withdrawn"].includes(x.status)?[btn("Düzenle","edit_admin_listing",x.id),btn("Yayına al","admin_publish_listing",x.id,"")]:[btn("Yayından kaldır","moderate_listing",x.id),btn("Kalıcı kaldır","remove_listing",x.id,"danger")]))]);}
  if(currentKind==="complaints"){heads=["Tarih","İlan ID","E-posta","Sebep","Açıklama","Durum","İşlem"];rows=d.data.map(x=>[x.created_at,x.listing_id,x.email,x.reason,x.explanation,x.status,actionButtons([btn("İncele","complaint",x.id)])]);}
  if(currentKind==="packages"){heads=["Paket","İlan kotası","Ücret","Gün","Aktif","İşlem"];rows=d.data.map(x=>[x.name,x.listing_quota,x.price_try+" TL",x.duration_days,x.is_active?"Evet":"Hayır",actionButtons([btn("Düzenle","package",x.id)])]);}
  if(currentKind==="featured"){heads=["İlan","Ücret","Gün","Durum","Ödeme","İşlem"];rows=d.data.map(x=>[x.listings?.title,x.price_try+" TL",x.duration_days,x.status,x.payment_status,actionButtons([btn("Onayla","approve_featured",x.id),btn("Reddet","reject_featured",x.id,"danger")])]);}
@@ -79,15 +80,53 @@ function modal(title,fields,action){
  $("modalBody").innerHTML=fields.map(f=>'<div class="field"><label>'+f.label+'</label>'+ (f.type==="textarea"?'<textarea id="m_'+f.name+'">'+escapeHtml(f.value??"")+'</textarea>':f.type==="select"?'<select id="m_'+f.name+'">'+f.options.map(o=>'<option value="'+o.value+'">'+o.label+'</option>').join("")+'</select>':'<input id="m_'+f.name+'" type="'+(f.type||"text")+'" value="'+escapeHtml(f.value??"")+'" '+(f.required?"required":"")+'>')+'</div>').join("");
  $("modal").classList.remove("hidden");
 }
-$("confirmModal").onclick=async()=>{if(!pendingAction)return;const data={};$("modalBody").querySelectorAll("input,select,textarea").forEach(x=>data[x.id.slice(2)]=x.value);try{await pendingAction(data);$("modal").classList.add("hidden");showMessage("İşlem tamamlandı.");await refresh();}catch(e){showMessage(e.message,true);}};
+$("confirmModal").onclick=async()=>{if(!pendingAction)return;try{if(pendingAction.length===0)await pendingAction();else{const data={};$("modalBody").querySelectorAll("input,select,textarea").forEach(x=>data[x.id.slice(2)]=x.value);await pendingAction(data);}$("modal").classList.add("hidden");showMessage("İşlem tamamlandı.");await refresh();}catch(e){showMessage(e.message,true);}};
 $("cancelModal").onclick=()=>$("modal").classList.add("hidden");
 $("tbody").onclick=async e=>{
  const b=e.target.closest("button[data-act]");if(!b)return;const id=b.dataset.id,act=b.dataset.act;
  try{
+ if(act==="set_whatsapp_intake_title"){
+  modal("WhatsApp ilan başlığını gir",[
+   {name:"title",label:"İlan başlığı (5-65 karakter)",value:"",required:true}
+  ],v=>api({action:"set_whatsapp_intake_title",intakeId:id,title:v.title}));
+ }
+ if(act==="convert_whatsapp_intake"){
+  const categories=await api({action:"whatsapp_intake_categories"});
+  modal("WhatsApp ilanını taslağa dönüştür",[
+   {name:"categoryId",label:"Kategori",type:"select",options:categories.data.map(x=>({value:String(x.id),label:x.name}))},
+   {name:"partType",label:"Parça türü",type:"select",options:[{value:"used",label:"Oto Çıkma Parça"},{value:"new",label:"Sıfır Parça"}]}
+  ],v=>api({action:"convert_whatsapp_intake",intakeId:id,categoryId:Number(v.categoryId),partType:v.partType}));
+ }
+ if(act==="reject_whatsapp_intake"){if(!confirm("Bu WhatsApp kaydını reddetmek istiyor musunuz?"))return;await api({action:"reject_whatsapp_intake",intakeId:id});showMessage("WhatsApp kaydı reddedildi.");await refresh();}
  if(act==="approve_payment"||act==="reject_payment")modal(act==="approve_payment"?"EFT onayı":"EFT reddi",[{name:"adminNote",label:"Yönetici notu",type:"textarea"}],async v=>api({action:act,notificationId:id,adminNote:v.adminNote}));
  if(act==="toggle_firm"){await api({action:"update_firm_status",firmId:id,status:b.dataset.next});showMessage("Firma durumu güncellendi.");await refresh();}
  if(act==="complaint")modal("Şikâyeti incele",[{name:"status",label:"Durum",type:"select",options:["new","reviewing","resolved","dismissed"].map(x=>({value:x,label:x}))},{name:"adminNote",label:"Yönetici notu",type:"textarea"}],v=>api({action:"moderate_complaint",complaintId:id,...v}));
  if(act==="package"){const d=await api({action:"list",kind:"packages",page:1,pageSize:50});const p=d.data.find(x=>String(x.id)===id);if(!p)throw new Error("Paket bulunamadı.");modal("Paketi düzenle",[{name:"listingQuota",label:"İlan kotası",type:"number",value:p.listing_quota},{name:"priceTry",label:"Fiyat (TL)",type:"number",value:p.price_try},{name:"durationDays",label:"Süre (gün)",type:"number",value:p.duration_days},{name:"isActive",label:"Aktif mi?",type:"select",options:[{value:"true",label:"Evet"},{value:"false",label:"Hayır"}]}],v=>api({action:"update_package",packageId:Number(id),listingQuota:Number(v.listingQuota),priceTry:Number(v.priceTry),durationDays:Number(v.durationDays),isActive:v.isActive==="true"}));}
+
+ if(act==="edit_admin_listing"){
+  const d=await api({action:"admin_listing_details",listingId:id});
+  const listing=d.listing;
+  $("modalTitle").textContent="İlanı yönetici olarak düzenle";
+  $("modalBody").innerHTML=
+   '<div class="field"><label>Gelen ilan fotoğrafları</label><div class="photo-grid">'+d.photos.map(p=>p.url?'<div class="photo-item"><img src="'+escapeHtml(p.url)+'" alt="İlan fotoğrafı" style="height:150px;object-fit:contain"></div>':'').join("")+'</div></div>'+
+   '<div class="field"><label>İlan başlığı</label><input id="adminEditTitle" value="'+escapeHtml(listing.title)+'" disabled></div>'+
+   '<div class="field"><label>Alt kategori</label><select id="adminSubcategory"><option value="">Alt kategori seçilmedi</option>'+d.subcategories.map(s=>'<option value="'+s.id+'" '+(Number(listing.subcategory_id)===Number(s.id)?'selected':'')+'>'+escapeHtml(s.name)+'</option>').join("")+'</select></div>'+
+   '<div class="field"><label>Açıklama</label><textarea id="adminEditDescription" style="min-height:110px">'+escapeHtml(listing.description||"")+'</textarea></div>'+
+   '<div class="field"><label>Araç marka / modelleri (en az 1, en fazla 20)</label><input id="adminModelSearch" placeholder="Marka veya model ara"><select id="adminModelIds" multiple size="9" style="height:190px">'+d.models.map(m=>'<option value="'+m.id+'" '+(d.compatibilities.some(c=>Number(c.vehicle_model_id)===Number(m.id))?'selected':'')+'>'+escapeHtml((m.brand?m.brand+" ":"")+m.name)+'</option>').join("")+'</select><small class="muted">Birden fazla model seçmek için Ctrl tuşunu kullanın.</small></div>'+
+   '<div class="field"><label>Model yılı başlangıç</label><input id="adminYearFrom" type="number" min="1900" max="2100" value="'+escapeHtml(d.compatibilities[0]?.year_from??"")+'"></div>'+
+   '<div class="field"><label>Model yılı bitiş</label><input id="adminYearTo" type="number" min="1900" max="2100" value="'+escapeHtml(d.compatibilities[0]?.year_to??"")+'"></div>'+
+   '<div class="field"><label>Yakıt türü (isteğe bağlı)</label><select id="adminFuel"><option value="">Belirtilmedi</option>'+["Benzin","Dizel","LPG","Hibrit","Elektrik"].map(v=>'<option '+(listing.fuel_type===v?'selected':'')+'>'+v+'</option>').join("")+'</select></div>'+
+   '<div class="field"><label>Motor kodu (isteğe bağlı)</label><input id="adminEngine" value="'+escapeHtml(listing.engine_code||"")+'"></div>'+
+   '<div class="field"><label>OEM numarası (isteğe bağlı)</label><input id="adminOem" value="'+escapeHtml(listing.oem_number||"")+'"></div>'+
+   '<div class="notice">Kaydettiğiniz bilgiler taslakta kalır. Yayına almak için ayrıca “Yayına al” işlemini onaylamanız gerekir.</div>';
+  $("modal").classList.remove("hidden");
+  $("adminModelSearch").oninput=()=>{const q=$("adminModelSearch").value.toLocaleLowerCase("tr-TR");Array.from($("adminModelIds").options).forEach(o=>o.hidden=!o.text.toLocaleLowerCase("tr-TR").includes(q));};
+  pendingAction=async()=>{const modelIds=Array.from($("adminModelIds").selectedOptions).map(o=>Number(o.value));await api({action:"admin_save_listing",listingId:id,description:$("adminEditDescription").value,subcategoryId:$("adminSubcategory").value,modelIds,yearFrom:$("adminYearFrom").value,yearTo:$("adminYearTo").value,fuelType:$("adminFuel").value,engineCode:$("adminEngine").value,oemNumber:$("adminOem").value});};
+ }
+ if(act==="admin_publish_listing"){
+  if(!confirm("Bu ilanı kontrol edip yayına almak istiyor musunuz? Yayın süresi 30 gün olacak; aktif üyelik ve ilan kotası kontrol edilecek."))return;
+  await api({action:"admin_publish_listing",listingId:id});showMessage("İlan başarıyla yayına alındı.");await refresh();
+ }
  if(act==="moderate_listing"||act==="remove_listing")modal(act==="moderate_listing"?"İlanı yayından kaldır":"İlanı kalıcı olarak kaldır",[{name:"adminNote",label:"İşlem nedeni",type:"textarea",required:true}],v=>api({action:"moderate_listing",listingId:id,status:act==="moderate_listing"?"withdrawn":"removed",adminNote:v.adminNote}));
  if(act==="approve_featured"||act==="reject_featured")modal(act==="approve_featured"?"Öne çıkarmayı onayla":"Öne çıkarmayı reddet",[],()=>api({action:act,featuredId:id}));
  }catch(err){showMessage(err.message,true);}

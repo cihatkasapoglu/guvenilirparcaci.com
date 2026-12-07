@@ -10,6 +10,54 @@ const cors = {
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+async function adminMoveDraftImagesToPublic(admin: any, listingId: string) {
+  const { data: images, error } = await admin.from("listing_images")
+    .select("id,r2_object_key").eq("listing_id", listingId);
+  if (error) throw new Error("Fotoğraf kayıtları okunamadı: " + error.message);
+  if (!images?.length || images.length > 5) throw new Error("İlanın 1-5 fotoğrafı olmalıdır.");
+  for (const image of images) {
+    const key = String(image.r2_object_key ?? "");
+    if (key.startsWith("listings/" + listingId + "/")) continue;
+    if (!key.startsWith("drafts/" + listingId + "/")) throw new Error("Fotoğrafın taslak depolama yolu geçersiz.");
+    const publicKey = key.replace(/^drafts\//, "listings/");
+    const { data: file, error: downloadError } = await admin.storage.from("site-images-drafts").download(key);
+    if (downloadError || !file) throw new Error("Taslak fotoğrafı okunamadı: " + key);
+    const { error: uploadError } = await admin.storage.from("site-images").upload(publicKey, file, {
+      contentType: file.type || "image/jpeg", upsert: true,
+    });
+    if (uploadError) throw new Error("Fotoğraf yayın alanına aktarılamadı: " + uploadError.message);
+    const { error: updateError } = await admin.from("listing_images").update({ r2_object_key: publicKey })
+      .eq("id", image.id).eq("listing_id", listingId);
+    if (updateError) {
+      await admin.storage.from("site-images").remove([publicKey]);
+      throw new Error("Fotoğraf kaydı güncellenemedi: " + updateError.message);
+    }
+    const { error: removeError } = await admin.storage.from("site-images-drafts").remove([key]);
+    if (removeError) console.error("[admin-management] private photo cleanup failed:", key, removeError);
+  }
+}
+async function adminMovePublicImagesToDraft(admin: any, listingId: string) {
+  const { data: images, error } = await admin.from("listing_images")
+    .select("id,r2_object_key").eq("listing_id", listingId);
+  if (error) throw new Error("Fotoğraf kayıtları okunamadı: " + error.message);
+  for (const image of images ?? []) {
+    const key = String(image.r2_object_key ?? "");
+    if (!key.startsWith("listings/" + listingId + "/")) continue;
+    const draftKey = key.replace(/^listings\//, "drafts/");
+    const { data: file, error: downloadError } = await admin.storage.from("site-images").download(key);
+    if (downloadError || !file) throw new Error("Yayın fotoğrafı taslak alana geri alınamadı: " + key);
+    const { error: uploadError } = await admin.storage.from("site-images-drafts").upload(draftKey, file, {
+      contentType: file.type || "image/jpeg", upsert: true,
+    });
+    if (uploadError) throw new Error("Fotoğraf taslak alana geri alınamadı: " + uploadError.message);
+    const { error: updateError } = await admin.from("listing_images").update({ r2_object_key: draftKey })
+      .eq("id", image.id).eq("listing_id", listingId);
+    if (updateError) throw new Error("Fotoğraf kaydı taslak alana döndürülemedi: " + updateError.message);
+    await admin.storage.from("site-images").remove([key]);
+  }
+}
+
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -41,6 +89,125 @@ Deno.serve(async (req) => {
     const pageSize = Math.max(1, Math.min(50, Number(body.pageSize) || 20));
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
+
+    if (action === "whatsapp_intakes") {
+      const { data, error } = await admin.from("whatsapp_listing_intakes")
+        .select("id,firm_id,sender_phone,title,status,received_at,media_object_key,campaign_id,firms(name)")
+        .in("status", ["waiting_title", "needs_review", "ambiguous"])
+        .order("received_at", { ascending: false }).limit(100);
+      if (error) return json({ error: "WhatsApp gelen ilan kuyruğu alınamadı." }, 500);
+      const { data: campaigns, error: campaignError } = await admin.from("whatsapp_listing_campaigns")
+        .select("firm_id,quota,used_count,usage_date,is_active");
+      if (campaignError) return json({ error: "Günlük WhatsApp kotası okunamadı." }, 500);
+      const campaignByFirm = new Map((campaigns ?? []).map((c: any) => [c.firm_id, c]));
+      const turkeyDate = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit",
+      }).format(new Date());
+      const rows = await Promise.all((data ?? []).map(async (item) => {
+        const { data: signed, error: signedError } = await admin.storage
+          .from("site-images-drafts").createSignedUrl(item.media_object_key, 900);
+        const campaign: any = campaignByFirm.get(item.firm_id);
+        const usedToday = campaign?.usage_date === turkeyDate ? campaign.used_count : 0;
+        return { ...item, photo_url: signedError ? null : signed?.signedUrl ?? null,
+          daily_used: usedToday, daily_quota: campaign?.quota ?? 10,
+          campaign_active: campaign?.is_active ?? false };
+      }));
+      return json({ success: true, data: rows, total: rows.length });
+    }
+
+    if (action === "set_whatsapp_intake_title") {
+      const intakeId = typeof body.intakeId === "string" ? body.intakeId : "";
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      if (!intakeId || title.length < 5 || title.length > 65) {
+        return json({ error: "Başlık 5-65 karakter arasında olmalıdır." }, 400);
+      }
+      const { data: intake, error: readError } = await admin.from("whatsapp_listing_intakes")
+        .select("id,status,listing_id").eq("id", intakeId).maybeSingle();
+      if (readError || !intake) return json({ error: "WhatsApp kaydı bulunamadı." }, 404);
+      if (intake.listing_id || !["waiting_title", "ambiguous"].includes(intake.status)) {
+        return json({ error: "Bu kayıt için başlık girilemez." }, 409);
+      }
+      const { data: paired, error: pairError } = await admin.rpc("pair_whatsapp_listing_intake", {
+        p_intake_id: intake.id, p_title: title, p_title_message_id: "admin:" + crypto.randomUUID(),
+      });
+      if (pairError) return json({ error: "Başlık kaydedilemedi." }, 500);
+      if (!paired?.ok) return json({ error: "Başlık kaydedilemedi: " + (paired?.reason || "işlem başarısız") }, 409);
+      await admin.from("admin_logs").insert({
+        admin_user_id: user.id, action: "whatsapp_intake_title_set",
+        target_type: "whatsapp_listing_intake", target_id: intake.id, details: { title },
+      });
+      return json({ success: true });
+    }
+
+    if (action === "whatsapp_intake_categories") {
+      const { data, error } = await admin.from("categories")
+        .select("id,name").eq("is_active", true).order("sort_order").order("name");
+      if (error) return json({ error: "Kategoriler alınamadı." }, 500);
+      return json({ success: true, data: data ?? [] });
+    }
+
+    if (action === "convert_whatsapp_intake") {
+      const intakeId = typeof body.intakeId === "string" ? body.intakeId : "";
+      const categoryId = Number(body.categoryId);
+      const partType = body.partType;
+      if (!intakeId || !Number.isInteger(categoryId) || !["new", "used"].includes(partType)) {
+        return json({ error: "Kategori ve parça türü seçilmelidir." }, 400);
+      }
+      const { data: intake, error: intakeError } = await admin.from("whatsapp_listing_intakes")
+        .select("id,firm_id,title,photo_message_id,media_object_key,media_mime_type,status,listing_id")
+        .eq("id", intakeId).maybeSingle();
+      if (intakeError || !intake) return json({ error: "WhatsApp kaydı bulunamadı." }, 404);
+      if (intake.listing_id) return json({ success: true, listingId: intake.listing_id });
+      if (intake.status !== "needs_review" || !intake.title || intake.title.length < 5) {
+        return json({ error: "Bu kayıt henüz taslak ilana dönüştürülemez." }, 400);
+      }
+      const extension = intake.media_mime_type === "image/png" ? "png"
+        : intake.media_mime_type === "image/webp" ? "webp" : "jpg";
+      const objectKey = `drafts/${intake.id}/${intake.photo_message_id}.${extension}`;
+      const { data: photo, error: photoError } = await admin.storage
+        .from("site-images-drafts").download(intake.media_object_key);
+      if (photoError || !photo) return json({ error: "WhatsApp fotoğrafı okunamadı." }, 500);
+      const { error: uploadError } = await admin.storage.from("site-images-drafts")
+        .upload(objectKey, photo, { contentType: intake.media_mime_type, upsert: false });
+      if (uploadError && !String(uploadError.message).toLowerCase().includes("already exists")) {
+        return json({ error: "Fotoğraf taslak alana aktarılamadı." }, 500);
+      }
+      const slugBase = String(intake.title).toLocaleLowerCase("tr-TR")
+        .replaceAll("ı", "i").replaceAll("ğ", "g").replaceAll("ü", "u")
+        .replaceAll("ş", "s").replaceAll("ö", "o").replaceAll("ç", "c")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90);
+      const { data: listingId, error: createError } = await admin.rpc("create_whatsapp_draft_listing", {
+        p_intake_id: intake.id, p_listing_id: intake.id, p_category_id: categoryId,
+        p_part_type: partType, p_slug: (slugBase || "whatsapp-ilan") + "-" + crypto.randomUUID().slice(0, 8),
+        p_object_key: objectKey,
+      });
+      if (createError) {
+        // Keep the private object: a network timeout may hide a committed RPC.
+        // The deterministic intake/listing UUID makes a retry safe.
+        return json({ error: createError.message || "Taslak ilan oluşturulamadı." }, 400);
+      }
+      await admin.storage.from("site-images-drafts").remove([intake.media_object_key]);
+      await admin.from("admin_logs").insert({
+        admin_user_id: user.id, action: "whatsapp_intake_converted",
+        target_type: "listing", target_id: listingId, details: { intake_id: intake.id, category_id: categoryId, part_type: partType },
+      });
+      return json({ success: true, listingId });
+    }
+
+    if (action === "reject_whatsapp_intake") {
+      if (typeof body.intakeId !== "string") return json({ error: "Gelen kayıt numarası gereklidir." }, 400);
+      const { data: rejected, error: rejectError } = await admin.rpc(
+        "reject_whatsapp_listing_intake", { p_intake_id: body.intakeId },
+      );
+      if (rejectError) return json({ error: "Gelen kayıt reddedilemedi." }, 500);
+      if (!rejected) return json({ error: "Bu kayıt başka bir işlem tarafından zaten güncellendi." }, 409);
+      await admin.from("admin_logs").insert({
+        admin_user_id: user.id, action: "whatsapp_intake_rejected",
+        target_type: "whatsapp_listing_intake", target_id: body.intakeId, details: {},
+      });
+      return json({ success: true });
+    }
 
     if (action === "dashboard") {
       const [firms, listings, pendingPayments, complaints, memberships, users, favorites, views] = await Promise.all([
@@ -107,6 +274,148 @@ Deno.serve(async (req) => {
       if (error) return json({ error: "Firma durumu değiştirilemedi." }, 400);
       await admin.from("admin_logs").insert({ admin_user_id: user.id, action: "firm_status_updated", target_type: "firm", target_id: firm.id, details: { status: body.status } });
       return json({ success: true, firm });
+    }
+
+
+    if (action === "admin_listing_details") {
+      const listingId = typeof body.listingId === "string" ? body.listingId : "";
+      if (!listingId) return json({ error: "İlan numarası gereklidir." }, 400);
+      const { data: listing, error: listingError } = await admin.from("listings")
+        .select("id,firm_id,category_id,subcategory_id,part_type,title,description,fuel_type,engine_code,oem_number,price_type,price_try,status")
+        .eq("id", listingId).maybeSingle();
+      if (listingError || !listing) return json({ error: "İlan bulunamadı." }, 404);
+      if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar düzenlenebilir." }, 409);
+      const [{ data: compat, error: compatError }, { data: models, error: modelsError }, { data: subcategories, error: subcategoryError }, { data: images, error: imagesError }] = await Promise.all([
+        admin.from("listing_vehicle_compatibilities").select("vehicle_model_id,year_from,year_to").eq("listing_id", listingId),
+        admin.from("vehicle_models").select("id,name,vehicle_brands(name)").eq("is_active", true).order("name").limit(1500),
+        admin.from("subcategories").select("id,name").eq("category_id", listing.category_id).eq("is_active", true).order("sort_order").order("name"),
+        admin.from("listing_images").select("id,r2_object_key").eq("listing_id", listingId).order("display_order"),
+      ]);
+      if (compatError || modelsError || subcategoryError || imagesError) return json({ error: "İlan düzenleme bilgileri alınamadı." }, 500);
+      const photos = await Promise.all((images ?? []).map(async (img: any) => {
+        const key = String(img.r2_object_key ?? "");
+        if (key.startsWith("drafts/")) {
+          const { data: signed } = await admin.storage.from("site-images-drafts").createSignedUrl(key, 900);
+          return { id: img.id, url: signed?.signedUrl ?? null };
+        }
+        if (key.startsWith("listings/")) {
+          const { data: pub } = admin.storage.from("site-images").getPublicUrl(key);
+          return { id: img.id, url: pub?.publicUrl ?? null };
+        }
+        return { id: img.id, url: null };
+      }));
+      return json({ success: true, listing, photos, compatibilities: compat ?? [], subcategories: subcategories ?? [], models: (models ?? []).map((m: any) => ({
+        id: m.id, name: m.name, brand: m.vehicle_brands?.name ?? "",
+      })) });
+    }
+
+    if (action === "admin_save_listing") {
+      const listingId = typeof body.listingId === "string" ? body.listingId : "";
+      const description = typeof body.description === "string" ? body.description.trim() : "";
+      const fuelType = typeof body.fuelType === "string" ? body.fuelType.trim() : "";
+      const engineCode = typeof body.engineCode === "string" ? body.engineCode.trim() : "";
+      const oemNumber = typeof body.oemNumber === "string" ? body.oemNumber.trim() : "";
+      const subcategoryId = body.subcategoryId === "" || body.subcategoryId == null ? null : Number(body.subcategoryId);
+      const modelIds = Array.isArray(body.modelIds) ? body.modelIds.map(Number) : [];
+      const yearFrom = body.yearFrom === "" || body.yearFrom == null ? null : Number(body.yearFrom);
+      const yearTo = body.yearTo === "" || body.yearTo == null ? null : Number(body.yearTo);
+      if (!listingId || description.length < 2 || description.length > 10000 ||
+          (subcategoryId !== null && (!Number.isSafeInteger(subcategoryId) || subcategoryId < 1)) ||
+          modelIds.length < 1 || modelIds.length > 20 ||
+          modelIds.some((id: number) => !Number.isSafeInteger(id) || id < 1) ||
+          (yearFrom !== null && (!Number.isInteger(yearFrom) || yearFrom < 1900 || yearFrom > 2100)) ||
+          (yearTo !== null && (!Number.isInteger(yearTo) || yearTo < 1900 || yearTo > 2100)) ||
+          (yearFrom !== null && yearTo !== null && yearTo < yearFrom)) {
+        return json({ error: "Açıklama, en az bir araç modeli ve geçerli model yılı bilgisi girin." }, 400);
+      }
+      const { data: listing, error: readError } = await admin.from("listings")
+        .select("id,firm_id,category_id,subcategory_id,part_type,title,slug,price_type,price_try,status")
+        .eq("id", listingId).maybeSingle();
+      if (readError || !listing) return json({ error: "İlan bulunamadı." }, 404);
+      if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar düzenlenebilir." }, 409);
+      const { data: savedId, error: saveError } = await admin.rpc("save_firm_listing", {
+        p_firm_id: listing.firm_id,
+        p_listing_id: listingId,
+        p_payload: {
+          category_id: listing.category_id, subcategory_id: subcategoryId,
+          part_type: listing.part_type, title: listing.title, slug: listing.slug,
+          description, fuel_type: fuelType, engine_code: engineCode, oem_number: oemNumber,
+          price_type: listing.price_type, price_try: listing.price_type === "ask" ? null : listing.price_try,
+        },
+        p_compatibilities: modelIds.map((vehicle_model_id: number) => ({
+          vehicle_model_id, year_from: yearFrom, year_to: yearTo,
+        })),
+      });
+      if (saveError) return json({ error: saveError.message || "İlan bilgileri kaydedilemedi." }, 400);
+      await admin.from("admin_logs").insert({
+        admin_user_id: user.id, action: "admin_listing_edited", target_type: "listing",
+        target_id: listingId, details: { model_ids: modelIds, year_from: yearFrom, year_to: yearTo },
+      });
+      return json({ success: true, listingId: savedId });
+    }
+
+    if (action === "admin_publish_listing") {
+      const listingId = typeof body.listingId === "string" ? body.listingId : "";
+      if (!listingId) return json({ error: "İlan numarası gereklidir." }, 400);
+      const { data: listing, error: readError } = await admin.from("listings")
+        .select("id,firm_id,status,description").eq("id", listingId).maybeSingle();
+      if (readError || !listing) return json({ error: "İlan bulunamadı." }, 404);
+      if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar yayına alınabilir." }, 409);
+      if (!listing.description || listing.description.trim().length < 2 ||
+          listing.description.startsWith("WhatsApp üzerinden otomatik oluşturulan taslaktır")) {
+        return json({ error: "Önce ilan açıklamasını yönetici olarak tamamlayın." }, 409);
+      }
+      const { count: compatibilityCount, error: compatibilityError } = await admin.from("listing_vehicle_compatibilities")
+        .select("id", { count: "exact", head: true }).eq("listing_id", listingId);
+      if (compatibilityError) return json({ error: "Araç uyumluluğu kontrol edilemedi." }, 500);
+      if (!compatibilityCount) return json({ error: "Önce en az bir araç marka/model uyumluluğu ekleyin." }, 409);
+      const { data: published, error: publishError } = await admin.rpc("publish_firm_listing", {
+        p_firm_id: listing.firm_id, p_listing_id: listingId,
+      });
+      if (publishError) return json({ error: publishError.message || "İlan yayınlanamadı." }, 400);
+      try {
+        await adminMoveDraftImagesToPublic(admin, listingId);
+      } catch (moveError) {
+        const detail = moveError instanceof Error ? moveError.message : String(moveError);
+        await admin.from("listings").update({ status: "withdrawn" }).eq("id", listingId).eq("firm_id", listing.firm_id);
+        try { await adminMovePublicImagesToDraft(admin, listingId); } catch (rollbackError) {
+          console.error("[admin-management] image rollback failed:", rollbackError);
+        }
+        return json({ error: "İlan yayınlanamadı; fotoğraflar güvenli taslak alanına geri alındı.", detail }, 500);
+      }
+      await admin.from("admin_logs").insert({
+        admin_user_id: user.id, action: "admin_listing_published", target_type: "listing",
+        target_id: listingId, details: { firm_id: listing.firm_id },
+      });
+      // Keep administrator-published listings in sync with the public SEO pages.
+      // SEO dispatch is best-effort: a dispatch failure must not undo publication.
+      const githubToken = Deno.env.get("GITHUB_SEO_TOKEN");
+      if (!githubToken) {
+        console.error("[admin-management] GITHUB_SEO_TOKEN is not configured; scheduled SEO generation will handle this listing.");
+      } else {
+        try {
+          const dispatchResponse = await fetch(
+            "https://api.github.com/repos/cihatkasapoglu/guvenilirparcaci.com/actions/workflows/generate-seo-listings.yml/dispatches",
+            {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + githubToken,
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ ref: "main" }),
+            },
+          );
+          if (!dispatchResponse.ok) {
+            const detail = await dispatchResponse.text();
+            console.error("[admin-management] SEO workflow dispatch failed:", dispatchResponse.status, detail);
+          }
+        } catch (dispatchError) {
+          console.error("[admin-management] SEO workflow dispatch request failed:", dispatchError);
+        }
+      }
+      return json({ success: true, listingId, published });
     }
 
     if (action === "moderate_listing") {
