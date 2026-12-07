@@ -13,6 +13,7 @@ on:
       - feature/whatsapp-first-10-intake
     paths:
       - "supabase/migrations/**"
+      - "supabase/tests/**"
       - "supabase/config.toml"
       - ".github/workflows/whatsapp-intake-database-test.yml"
 
