@@ -27,6 +27,7 @@ Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ar
    - `META_PHONE_NUMBER_ID` — WhatsApp Manager > API Setup ekranında 0850 510 21 10 numarasına ait **Phone number ID** (WABA Account ID değildir)
    - standart `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY`
 4. `whatsapp-listing-intake` Edge Function'ını dağıt.
+5. Yönetici tarafından yayınlanan ilanların SEO sayfalarını hemen tetiklemek istenirse `GITHUB_SEO_TOKEN` Edge Function secret'ı olarak eklenebilir. Token ilgili depoda Actions workflow dispatch yetkisine sahip olmalıdır. Bu secret yoksa ana daldaki 5 dakikalık SEO zamanlayıcısı ilan sayfalarını yine oluşturur.
 
 ## Meta webhook
 
@@ -43,6 +44,11 @@ Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ar
 - Token ve App Secret değerlerini GitHub'a, sohbete veya HTML dosyalarına yazmayın.
 
 
-## Admin review queue
+## Yönetici inceleme ve yayınlama
+
+1. Yönetici panelinde **WhatsApp Günlük 10 İlan** bölümünden başlık bekleyen veya belirsiz kayıtları açın.
+2. Fotoğrafı kontrol edin; gerekiyorsa başlık girin. Kategori/parça türünü seçip **Taslak oluştur** işlemini yapın.
+3. **İlanlar** bölümünde ilgili taslağı **Düzenle** ile açın; açıklama, alt kategori, araç marka/model ve varsa yıl, yakıt, motor kodu ve OEM bilgilerini tamamlayın.
+4. Kaydedin. Ardından aynı ilan için **Yayına al** düğmesine ayrıca basın. Aktif üyelik, paket kotası, araç uyumluluğu ve fotoğraf sayısı yeniden doğrulanır.
 
 The admin panel includes a **WhatsApp Günlük 10 İlan** queue for unmatched titles, ambiguous photo/title pairs, and submissions whose category could not be classified. Administrators can open a short-lived signed link to each private photo and reject an intake. Rejected paired submissions release their reserved daily slot if rejected on the same Turkey-local calendar day. Automatically created listings appear as ordinary unpublished drafts in the firm's seller panel and the admin listings area. Nothing is published automatically.
