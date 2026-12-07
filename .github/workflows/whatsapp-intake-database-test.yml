@@ -17,6 +17,10 @@ on:
       - "supabase/config.toml"
       - ".github/workflows/whatsapp-intake-database-test.yml"
 
+concurrency:
+  group: whatsapp-intake-db-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
