@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "supabase/tests/**"
       - "supabase/config.toml"
       - ".github/workflows/whatsapp-intake-database-test.yml"
   push:
@@ -36,6 +37,8 @@ jobs:
 
       - name: Apply every migration to the disposable local database
         run: supabase db reset
+      - name: Run WhatsApp intake pgTAP tests
+        run: supabase test db supabase/tests/whatsapp_intake.test.sql
 
       - name: Stop local Supabase stack
         if: always()
