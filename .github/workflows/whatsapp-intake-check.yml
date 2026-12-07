@@ -32,6 +32,19 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Syntax-check admin panel JavaScript
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("admin-panel/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
+          inline = [script for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline admin panel script found")
+          Path("/tmp/admin-panel.js").write_text("\\n".join(inline), encoding="utf-8")
+          PY
+          node --check /tmp/admin-panel.js
       - name: Type-check WhatsApp webhook
         run: deno check supabase/functions/whatsapp-listing-intake/index.ts
       - name: Type-check admin function
