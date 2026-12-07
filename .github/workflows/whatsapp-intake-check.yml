@@ -47,5 +47,7 @@ jobs:
           node --check /tmp/admin-panel.js
       - name: Type-check WhatsApp webhook
         run: deno check supabase/functions/whatsapp-listing-intake/index.ts
+      - name: Run WhatsApp intake unit tests
+        run: deno test supabase/functions/tests/whatsapp-listing-intake-test.ts
       - name: Type-check admin function
         run: deno check supabase/functions/admin-management/index.ts
