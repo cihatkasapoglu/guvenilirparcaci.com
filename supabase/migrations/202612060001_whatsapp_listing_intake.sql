@@ -131,8 +131,7 @@ from public.firms f
 where lower(trim(f.name)) = 'cihat hyundai' and f.status = 'active'
 order by f.created_at desc
 limit 1
-on conflict (phone_e164) do update
-set firm_id = excluded.firm_id, is_active = true, updated_at = now();
+on conflict (phone_e164) do nothing;
 
 create or replace function public.find_whatsapp_firm(p_sender_phone text)
 returns table(id uuid, phone text, whatsapp text, status text)
