@@ -139,7 +139,7 @@ language plpgsql
 stable
 security invoker
 set search_path = public
-as $
+as $$
 begin
   -- An active, explicitly verified route always wins.
   return query
@@ -208,7 +208,7 @@ begin
   order by f.created_at desc
   limit 2;
 end;
-$;
+$$;
 
 revoke all on function public.find_whatsapp_firm(text) from public, anon, authenticated;
 grant execute on function public.find_whatsapp_firm(text) to service_role;
