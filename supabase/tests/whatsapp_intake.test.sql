@@ -77,12 +77,12 @@ select is((select count(*)::integer from public.whatsapp_listing_campaigns
   where firm_id = '22222222-2222-4222-8222-222222222222'), 1,
   'new firm automatically receives a daily listing campaign');
 select is((select is_active from public.whatsapp_firm_phone_routes
-  where phone_e164 = '90500000001'), false,
+  where phone_e164 = '905500000001'), false,
   'new firm WhatsApp route starts pending verification');
-select is((select id from public.find_whatsapp_firm('90500000001') limit 1),
+select is((select id from public.find_whatsapp_firm('905500000001') limit 1),
   '22222222-2222-4222-8222-222222222222'::uuid,
   'firm WhatsApp field matches the sender');
-select is((select count(*)::integer from public.find_whatsapp_firm('90500000002')), 0,
+select is((select count(*)::integer from public.find_whatsapp_firm('905500000002')), 0,
   'ordinary contact phone is never used for WhatsApp matching');
 
 update public.firms
@@ -90,10 +90,10 @@ set whatsapp = '05500000003'
 where id = '22222222-2222-4222-8222-222222222222';
 
 select is((select is_active from public.whatsapp_firm_phone_routes
-  where phone_e164 = '90500000001'), false,
+  where phone_e164 = '905500000001'), false,
   'old WhatsApp route remains inactive after a number change');
 select is((select is_active from public.whatsapp_firm_phone_routes
-  where phone_e164 = '90500000003'), false,
+  where phone_e164 = '905500000003'), false,
   'new WhatsApp route requires ownership verification');
 
 insert into public.whatsapp_listing_intakes (
@@ -103,7 +103,7 @@ select
   '33333333-3333-4333-8333-333333333333'::uuid,
   campaign.id,
   firm.id,
-  '90500000001',
+  '905500000001',
   'wamid.whatsapp-test-photo-1',
   'whatsapp-intake/22222222-2222-4222-8222-222222222222/test-photo-1.jpg',
   'image/jpeg'
@@ -140,7 +140,7 @@ select
   '44444444-4444-4444-8444-444444444444'::uuid,
   campaign.id,
   firm.id,
-  '90500000003',
+  '905500000003',
   'wamid.whatsapp-test-photo-2',
   'whatsapp-intake/22222222-2222-4222-8222-222222222222/test-photo-2.jpg',
   'image/jpeg'
