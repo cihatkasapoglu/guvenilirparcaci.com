@@ -30,7 +30,7 @@ Deno.test("title categorization recognizes the marketplace category IDs", () => 
     ["Klima kompresörü", 8],
     ["Partikül filtresi egzoz", 9],
     ["Yağ filtresi", 10],
-    ["Motor kasnağı", 11],
+    ["Aksesuar kasnağı", 11],
     ["Çelik jant", 12],
     ["Bilinmeyen parça", null],
   ];
