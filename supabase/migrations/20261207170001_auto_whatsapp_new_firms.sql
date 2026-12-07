@@ -29,7 +29,8 @@ begin
     end if;
 
     if v_old_digits ~ '^90[0-9]{10}$' then
-      delete from public.whatsapp_firm_phone_routes
+      update public.whatsapp_firm_phone_routes
+      set is_active = false, updated_at = now()
       where phone_e164 = v_old_digits and firm_id = new.id;
     end if;
   end if;
