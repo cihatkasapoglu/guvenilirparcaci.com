@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(14);
 
 select has_table('public', 'whatsapp_listing_campaigns', 'daily campaign table exists');
 select has_table('public', 'whatsapp_listing_intakes', 'private intake queue exists');
