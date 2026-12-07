@@ -17,7 +17,7 @@ Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ar
 
 ## Supabase hazırlığı
 
-1. Migration `202612060001_whatsapp_listing_intake.sql` dosyasını uygula.
+1. Sırasıyla `supabase/migrations/20261207170000_whatsapp_listing_intake.sql` ve `supabase/migrations/20261207170001_auto_whatsapp_new_firms.sql` migration dosyalarını uygula. İlk dosya günlük 10 ilan kampanyası, özel gelen kutusu, numara yönlendirmesi ve taslak oluşturma fonksiyonlarını kurar; ikinci dosya mevcut ve yeni firmalara otomatik kampanya tanımlar ve WhatsApp numarası değişikliklerini yönetir.
 2. `site-images-drafts` bucket'ının private olduğundan emin ol.
 3. Edge Function secrets bölümüne şu değerleri ekle:
    - `META_VERIFY_TOKEN` — Meta webhook doğrulaması için kendin belirleyeceğin uzun rastgele değer
