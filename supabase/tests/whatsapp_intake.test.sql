@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(14);
+select plan(20);
 
 select has_table('public', 'whatsapp_listing_campaigns', 'daily campaign table exists');
 select has_table('public', 'whatsapp_listing_intakes', 'private intake queue exists');
@@ -46,6 +46,55 @@ select ok(exists (
     and tgname = 'firms_update_whatsapp_intake'
     and not tgisinternal
 ), 'WhatsApp number changes update the verified route');
+
+insert into auth.users (id, aud, role, email)
+values (
+  '11111111-1111-4111-8111-111111111111',
+  'authenticated',
+  'authenticated',
+  'whatsapp-intake-test@example.invalid'
+);
+
+insert into public.firms (
+  id, owner_user_id, name, slug, contact_name, phone, whatsapp, email,
+  tax_or_identity_number, province, district, address
+) values (
+  '22222222-2222-4222-8222-222222222222',
+  '11111111-1111-4111-8111-111111111111',
+  'WhatsApp Intake Test',
+  'whatsapp-intake-test',
+  'Test Owner',
+  '05500000002',
+  '05500000001',
+  'whatsapp-intake-firm@example.invalid',
+  '9999999999',
+  'Ankara',
+  'Çankaya',
+  'Test adresi'
+);
+
+select is((select count(*)::integer from public.whatsapp_listing_campaigns
+  where firm_id = '22222222-2222-4222-8222-222222222222'), 1,
+  'new firm automatically receives a daily listing campaign');
+select is((select is_active from public.whatsapp_firm_phone_routes
+  where phone_e164 = '90500000001'), false,
+  'new firm WhatsApp route starts pending verification');
+select is((select id from public.find_whatsapp_firm('90500000001') limit 1),
+  '22222222-2222-4222-8222-222222222222'::uuid,
+  'firm WhatsApp field matches the sender');
+select is((select count(*)::integer from public.find_whatsapp_firm('90500000002')), 0,
+  'ordinary contact phone is never used for WhatsApp matching');
+
+update public.firms
+set whatsapp = '05500000003'
+where id = '22222222-2222-4222-8222-222222222222';
+
+select is((select is_active from public.whatsapp_firm_phone_routes
+  where phone_e164 = '90500000001'), false,
+  'old WhatsApp route remains inactive after a number change');
+select is((select is_active from public.whatsapp_firm_phone_routes
+  where phone_e164 = '90500000003'), false,
+  'new WhatsApp route requires ownership verification');
 
 select * from finish();
 rollback;
