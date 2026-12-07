@@ -17,7 +17,7 @@ export function categoryForTitle(title: string): number | null {
     [10, /filtre/],
     [12, /jant|lastik|bijon|stepne/],
     [5, /enjektör|enjektor|yakıt pompası|yakit pompasi|benzin pompası|mazot pompası|ateşleme|atesleme|bobin|buji/],
-    [6, /aks|rot başı|rot basi|amortisör|amortisor|salıncak|salincak|direksiyon|porya/],
+    [6, /\\baks\\b|rot başı|rot basi|amortisör|amortisor|salıncak|salincak|direksiyon|porya/],
     [4, /far|stop lambası|stop lambasi|sinyal|ayna|alternatör|alternator|marş motoru|mars motoru|tesisat|beyin|ecu|sensör|sensor/],
     [1, /motor|silindir|piston|krank|subap|supap|turbo|sandık|sandak|silindir kapağı|silindir kapagi/],
     [11, /manifold|kasnak|kasnağı|kasnagi|kayış|kayis|zincir|mekanik|pompa|rulman/],
