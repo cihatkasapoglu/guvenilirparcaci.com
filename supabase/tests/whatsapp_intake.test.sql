@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(20);
+select plan(26);
 
 select has_table('public', 'whatsapp_listing_campaigns', 'daily campaign table exists');
 select has_table('public', 'whatsapp_listing_intakes', 'private intake queue exists');
@@ -95,6 +95,65 @@ select is((select is_active from public.whatsapp_firm_phone_routes
 select is((select is_active from public.whatsapp_firm_phone_routes
   where phone_e164 = '90500000003'), false,
   'new WhatsApp route requires ownership verification');
+
+insert into public.whatsapp_listing_intakes (
+  id, campaign_id, firm_id, sender_phone, photo_message_id, media_object_key, media_mime_type
+)
+select
+  '33333333-3333-4333-8333-333333333333'::uuid,
+  campaign.id,
+  firm.id,
+  '90500000001',
+  'wamid.whatsapp-test-photo-1',
+  'whatsapp-intake/22222222-2222-4222-8222-222222222222/test-photo-1.jpg',
+  'image/jpeg'
+from public.whatsapp_listing_campaigns campaign
+join public.firms firm on firm.id = campaign.firm_id
+where firm.id = '22222222-2222-4222-8222-222222222222';
+
+select is((public.pair_whatsapp_listing_intake(
+  '33333333-3333-4333-8333-333333333333',
+  'Hyundai test motor komple',
+  'wamid.whatsapp-test-title-1'
+)->>'ok')::boolean, true, 'valid photo and title pair is accepted');
+select is((select status from public.whatsapp_listing_intakes
+  where id = '33333333-3333-4333-8333-333333333333'), 'needs_review',
+  'paired intake enters administrator review');
+select is((select used_count from public.whatsapp_listing_campaigns
+  where firm_id = '22222222-2222-4222-8222-222222222222'), 1,
+  'successful pair atomically consumes one daily slot');
+select is(public.reject_whatsapp_listing_intake(
+  '33333333-3333-4333-8333-333333333333'
+), true, 'administrator can reject a paired intake');
+select is((select used_count from public.whatsapp_listing_campaigns
+  where firm_id = '22222222-2222-4222-8222-222222222222'), 0,
+  'same-day rejection releases the reserved daily slot');
+
+update public.whatsapp_listing_campaigns
+set used_count = quota
+where firm_id = '22222222-2222-4222-8222-222222222222';
+
+insert into public.whatsapp_listing_intakes (
+  id, campaign_id, firm_id, sender_phone, photo_message_id, media_object_key, media_mime_type
+)
+select
+  '44444444-4444-4444-8444-444444444444'::uuid,
+  campaign.id,
+  firm.id,
+  '90500000003',
+  'wamid.whatsapp-test-photo-2',
+  'whatsapp-intake/22222222-2222-4222-8222-222222222222/test-photo-2.jpg',
+  'image/jpeg'
+from public.whatsapp_listing_campaigns campaign
+join public.firms firm on firm.id = campaign.firm_id
+where firm.id = '22222222-2222-4222-8222-222222222222';
+
+select is((public.pair_whatsapp_listing_intake(
+  '44444444-4444-4444-8444-444444444444',
+  'Hyundai test second motor',
+  'wamid.whatsapp-test-title-2'
+)->>'reason'), 'daily_quota_reached',
+  'the eleventh listing is rejected when the daily quota is full');
 
 select * from finish();
 rollback;
