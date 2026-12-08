@@ -51,3 +51,89 @@ export async function validSignature(raw: string, signature: string | null, secr
   for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ supplied.charCodeAt(i);
   return diff === 0;
 }
+
+
+export function normalizeCatalogText(value: string): string {
+  return value.toLocaleLowerCase("tr-TR")
+    .replaceAll("ı", "i")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function containsCatalogPhrase(haystack: string, phrase: string): boolean {
+  const h = " " + normalizeCatalogText(haystack) + " ";
+  const p = " " + normalizeCatalogText(phrase) + " ";
+  return p.length > 2 && h.includes(p);
+}
+
+export type SubcategoryCandidate = { id: number; category_id: number; name: string };
+
+export function subcategoryForTitle(
+  title: string,
+  subcategories: SubcategoryCandidate[],
+): SubcategoryCandidate | null {
+  const matches = subcategories.filter((item) => containsCatalogPhrase(title, item.name));
+  if (!matches.length) return null;
+  const longest = Math.max(...matches.map((item) => normalizeCatalogText(item.name).length));
+  const best = matches.filter((item) => normalizeCatalogText(item.name).length === longest);
+  const categoryIds = new Set(best.map((item) => item.category_id));
+  if (categoryIds.size !== 1) return null;
+  return best.sort((a, b) => a.id - b.id)[0];
+}
+
+export type VehicleModelCandidate = {
+  id: number;
+  name: string;
+  brand_id: number;
+  brand: { name: string; vehicle_type?: string } | { name: string; vehicle_type?: string }[] | null;
+};
+
+export function vehicleModelForTitle(
+  title: string,
+  models: VehicleModelCandidate[],
+): number | null {
+  const aliases: Record<string, string[]> = {
+    volkswagen: ["vw"],
+    "mercedes benz": ["mercedes"],
+    "land rover": ["landrover"],
+    "alfa romeo": ["alfa"],
+  };
+  const matches: Array<{ id: number; score: number }> = [];
+  for (const model of models) {
+    const brandRecord = Array.isArray(model.brand) ? model.brand[0] : model.brand;
+    const brandName = brandRecord?.name ?? "";
+    if (!brandName || !model.name) continue;
+    const brandMatches = [brandName, ...(aliases[normalizeCatalogText(brandName)] ?? [])]
+      .some((name) => containsCatalogPhrase(title, name));
+    if (!brandMatches || !containsCatalogPhrase(title, model.name)) continue;
+    const vehicleType = brandRecord?.vehicle_type ?? "";
+    const titleHintsCommercial = /hafif ticari|panelvan|kamyonet|ticari/i.test(title);
+    const titleHintsMinibus = /minib[uü]s|midib[uü]s/i.test(title);
+    const titleHintsPassenger = /otomobil|binek|sedan|hatchback|station wagon|suv/i.test(title);
+    const commercialModels = new Set([
+      "doblo", "ducato", "fiorino", "scudo", "talento", "qubo",
+      "transit", "connect", "courier", "custom", "combo", "vivaro",
+      "expert", "partner", "berlingo", "jumpy", "caddy", "crafter",
+    ]);
+    let typeBonus = 0;
+    if (titleHintsMinibus && /minib[uü]s|midib[uü]s/i.test(vehicleType)) typeBonus = 100;
+    else if (titleHintsCommercial && /hafif ticari|ticari|kamyonet/i.test(vehicleType)) typeBonus = 100;
+    else if (titleHintsPassenger && /otomobil/i.test(vehicleType)) typeBonus = 100;
+    else if (!titleHintsMinibus && !titleHintsCommercial && !titleHintsPassenger &&
+      commercialModels.has(normalizeCatalogText(model.name)) &&
+      /hafif ticari/i.test(vehicleType)) typeBonus = 20;
+    else if (!titleHintsMinibus && !titleHintsCommercial && !titleHintsPassenger && /otomobil/i.test(vehicleType)) typeBonus = 10;
+    matches.push({
+      id: model.id,
+      score: normalizeCatalogText(brandName).length + normalizeCatalogText(model.name).length + typeBonus,
+    });
+  }
+  if (!matches.length) return null;
+  matches.sort((a, b) => b.score - a.score || a.id - b.id);
+  const bestScore = matches[0].score;
+  const bestIds = [...new Set(matches.filter((item) => item.score === bestScore).map((item) => item.id))];
+  return bestIds.length === 1 ? bestIds[0] : null;
+}

@@ -1,4 +1,4 @@
-import { categoryForTitle, listingSlug, normalizePhone, partTypeForTitle, validSignature } from "./logic.ts";
+import { categoryForTitle, listingSlug, normalizePhone, partTypeForTitle, subcategoryForTitle, vehicleModelForTitle, validSignature } from "./logic.ts";
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -213,6 +213,36 @@ Deno.serve(async (req: Request) => {
             // If title classification is uncertain, use the hidden admin-only
             // placeholder category; the administrator chooses the real category.
             let categoryId = title.length >= 5 ? categoryForTitle(title) : null;
+            const { data: subcategoryRows, error: subcategoryLookupError } = await supabase
+              .from("subcategories")
+              .select("id,category_id,name")
+              .eq("is_active", true);
+            if (subcategoryLookupError) throw subcategoryLookupError;
+            const matchedSubcategory = subcategoryForTitle(title, subcategoryRows ?? []);
+            if (matchedSubcategory) categoryId = matchedSubcategory.category_id;
+
+            const { data: vehicleRows, error: vehicleLookupError } = await supabase
+              .from("vehicle_models")
+              .select("id,name,brand_id,vehicle_brands!inner(name,is_active,vehicle_types(name))")
+              .eq("is_active", true)
+              .eq("vehicle_brands.is_active", true);
+            if (vehicleLookupError) throw vehicleLookupError;
+            const matchedVehicleModelId = vehicleModelForTitle(
+              title,
+              (vehicleRows ?? []).map((model: any) => {
+                const brand = Array.isArray(model.vehicle_brands)
+                  ? model.vehicle_brands[0] : model.vehicle_brands;
+                const vehicleType = Array.isArray(brand?.vehicle_types)
+                  ? brand.vehicle_types[0] : brand?.vehicle_types;
+                return {
+                  id: model.id,
+                  name: model.name,
+                  brand_id: model.brand_id,
+                  brand: { name: brand?.name ?? "", vehicle_type: vehicleType?.name ?? "" },
+                };
+              }),
+            );
+
             if (categoryId === null) {
               const { data: fallbackCategory, error: fallbackError } = await supabase
                 .from("categories").select("id")
@@ -252,6 +282,8 @@ Deno.serve(async (req: Request) => {
                 p_intake_id: intake.id,
                 p_listing_id: listingId,
                 p_category_id: categoryId,
+                p_subcategory_id: matchedSubcategory?.category_id === categoryId ? matchedSubcategory.id : null,
+                p_vehicle_model_id: matchedVehicleModelId,
                 p_part_type: partTypeForTitle(title),
                 p_slug: listingSlug(title),
                 p_object_key: targetKey,
