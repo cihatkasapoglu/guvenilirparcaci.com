@@ -277,6 +277,16 @@ Deno.serve(async (req) => {
     }
 
 
+    if (action === "admin_subcategories") {
+      const categoryId = Number(body.categoryId);
+      if (!Number.isSafeInteger(categoryId) || categoryId < 1) return json({ error: "Kategori seçimi geçersiz." }, 400);
+      const { data, error } = await admin.from("subcategories")
+        .select("id,name").eq("category_id", categoryId).eq("is_active", true)
+        .order("sort_order").order("name");
+      if (error) return json({ error: "Alt kategoriler alınamadı." }, 500);
+      return json({ success: true, data: data ?? [] });
+    }
+
     if (action === "admin_listing_details") {
       const listingId = typeof body.listingId === "string" ? body.listingId : "";
       if (!listingId) return json({ error: "İlan numarası gereklidir." }, 400);
