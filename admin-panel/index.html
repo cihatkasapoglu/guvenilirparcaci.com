@@ -87,7 +87,7 @@ $("tbody").onclick=async e=>{
  const b=e.target.closest("button[data-act]");if(!b)return;const id=b.dataset.id,act=b.dataset.act;
  try{
 
- if(act==="set_whatsapp_title"){const d=await api({action:"whatsapp_intakes",page:1,pageSize:100});const intake=d.data.find(x=>x.id===id);if(!intake)throw new Error("WhatsApp kaydı bulunamadı.");modal("WhatsApp ilan başlığını düzelt",[{name:"title",label:"İlan başlığı (5-65 karakter)",value:intake.title||"",required:true}],v=>api({action:"set_whatsapp_intake_title",intakeId:id,title:v.title}));}
+ if(act==="set_whatsapp_title"){const d=await api({action:"whatsapp_intake_detail",intakeId:id});modal("WhatsApp ilan başlığını düzelt",[{name:"title",label:"İlan başlığı (5-65 karakter)",value:d.data.title||"",required:true}],v=>api({action:"set_whatsapp_intake_title",intakeId:id,title:v.title}));}
  if(act==="reject_whatsapp_intake"){if(!confirm("Bu WhatsApp ilanını reddetmek istiyor musunuz?"))return;await api({action:"reject_whatsapp_intake",intakeId:id});showMessage("WhatsApp kaydı reddedildi.");await refresh();}
  if(act==="approve_payment"||act==="reject_payment")modal(act==="approve_payment"?"EFT onayı":"EFT reddi",[{name:"adminNote",label:"Yönetici notu",type:"textarea"}],async v=>api({action:act,notificationId:id,adminNote:v.adminNote}));
  if(act==="toggle_firm"){await api({action:"update_firm_status",firmId:id,status:b.dataset.next});showMessage("Firma durumu güncellendi.");await refresh();}
