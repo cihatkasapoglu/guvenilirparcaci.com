@@ -57,10 +57,10 @@ export function normalizeCatalogText(value: string): string {
   return value.toLocaleLowerCase("tr-TR")
     .replaceAll("ı", "i")
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
-    .replace(/\\s+/g, " ");
+    .replace(/\s+/g, " ");
 }
 
 function containsCatalogPhrase(haystack: string, phrase: string): boolean {
