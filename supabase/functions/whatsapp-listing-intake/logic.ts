@@ -112,6 +112,7 @@ export function vehicleModelForTitle(
     const vehicleType = brandRecord?.vehicle_type ?? "";
     const titleHintsCommercial = /hafif ticari|panelvan|kamyonet|ticari/i.test(title);
     const titleHintsMinibus = /minib[uü]s|midib[uü]s/i.test(title);
+    const titleHintsPassenger = /otomobil|binek|sedan|hatchback|station wagon|suv/i.test(title);
     const commercialModels = new Set([
       "doblo", "ducato", "fiorino", "scudo", "talento", "qubo",
       "transit", "connect", "courier", "custom", "combo", "vivaro",
@@ -120,10 +121,11 @@ export function vehicleModelForTitle(
     let typeBonus = 0;
     if (titleHintsMinibus && /minib[uü]s|midib[uü]s/i.test(vehicleType)) typeBonus = 100;
     else if (titleHintsCommercial && /hafif ticari|ticari|kamyonet/i.test(vehicleType)) typeBonus = 100;
-    else if (!titleHintsMinibus && !titleHintsCommercial &&
+    else if (titleHintsPassenger && /otomobil/i.test(vehicleType)) typeBonus = 100;
+    else if (!titleHintsMinibus && !titleHintsCommercial && !titleHintsPassenger &&
       commercialModels.has(normalizeCatalogText(model.name)) &&
       /hafif ticari/i.test(vehicleType)) typeBonus = 20;
-    else if (!titleHintsMinibus && !titleHintsCommercial && /otomobil/i.test(vehicleType)) typeBonus = 10;
+    else if (!titleHintsMinibus && !titleHintsCommercial && !titleHintsPassenger && /otomobil/i.test(vehicleType)) typeBonus = 10;
     matches.push({
       id: model.id,
       score: normalizeCatalogText(brandName).length + normalizeCatalogText(model.name).length + typeBonus,
