@@ -363,9 +363,13 @@ Deno.serve(async (req) => {
       const listingId = typeof body.listingId === "string" ? body.listingId : "";
       if (!listingId) return json({ error: "İlan numarası gereklidir." }, 400);
       const { data: listing, error: readError } = await admin.from("listings")
-        .select("id,firm_id,status,description").eq("id", listingId).maybeSingle();
+        .select("id,firm_id,status,description,category_id").eq("id", listingId).maybeSingle();
       if (readError || !listing) return json({ error: "İlan bulunamadı." }, 404);
       if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar yayına alınabilir." }, 409);
+      const { data: activeCategory, error: categoryCheckError } = await admin.from("categories")
+        .select("id").eq("id", listing.category_id).eq("is_active", true).maybeSingle();
+      if (categoryCheckError) return json({ error: "İlan kategorisi kontrol edilemedi." }, 500);
+      if (!activeCategory) return json({ error: "Önce ilan için doğru ana kategoriyi seçin ve kaydedin." }, 409);
       if (!listing.description || listing.description.trim().length < 2 ||
           listing.description.startsWith("WhatsApp üzerinden otomatik oluşturulan taslaktır")) {
         return json({ error: "Önce ilan açıklamasını yönetici olarak tamamlayın." }, 409);
