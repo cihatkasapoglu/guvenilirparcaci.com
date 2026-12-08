@@ -91,11 +91,10 @@ Deno.serve(async (req) => {
     const to = from + pageSize - 1;
 
     if (action === "whatsapp_intakes") {
-      const { data, error } = await admin.from("whatsapp_listing_intakes")
-        .select("id,firm_id,sender_phone,title,status,received_at,media_object_key,campaign_id,firms(name)")
-        .in("status", ["waiting_title", "needs_review", "ambiguous"])
-        .order("received_at", { ascending: false }).limit(100);
-      if (error) return json({ error: "WhatsApp gelen ilan kuyruğu alınamadı." }, 500);
+      const { data, error, count } = await admin.from("whatsapp_listing_intakes")
+        .select("id,firm_id,sender_phone,title,status,received_at,media_object_key,campaign_id,listing_id,firms(name)", { count: "exact" })
+        .order("received_at", { ascending: false }).range(from, to);
+      if (error) return json({ error: "WhatsApp gelen ilanları alınamadı." }, 500);
       const { data: campaigns, error: campaignError } = await admin.from("whatsapp_listing_campaigns")
         .select("firm_id,quota,used_count,usage_date,is_active");
       if (campaignError) return json({ error: "Günlük WhatsApp kotası okunamadı." }, 500);
@@ -103,16 +102,53 @@ Deno.serve(async (req) => {
       const turkeyDate = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit",
       }).format(new Date());
-      const rows = await Promise.all((data ?? []).map(async (item) => {
-        const { data: signed, error: signedError } = await admin.storage
-          .from("site-images-drafts").createSignedUrl(item.media_object_key, 900);
+      const listingIds = (data ?? []).map((item: any) => item.listing_id).filter(Boolean);
+      let listingById = new Map<string, any>();
+      let photoByListing = new Map<string, string>();
+      if (listingIds.length) {
+        const { data: listings, error: listingError } = await admin.from("listings")
+          .select("id,listing_number,title,status,price_type,price_try,view_count,province,district,firms(name)")
+          .in("id", listingIds);
+        if (listingError) return json({ error: "WhatsApp ilan detayları alınamadı." }, 500);
+        listingById = new Map((listings ?? []).map((listing: any) => [listing.id, listing]));
+        const { data: images, error: imageError } = await admin.from("listing_images")
+          .select("listing_id,r2_object_key,display_order").in("listing_id", listingIds)
+          .order("display_order", { ascending: true });
+        if (imageError) return json({ error: "WhatsApp ilan fotoğrafları alınamadı." }, 500);
+        for (const photo of images ?? []) {
+          if (photoByListing.has(photo.listing_id)) continue;
+          const key = String(photo.r2_object_key ?? "");
+          if (key.startsWith("listings/")) {
+            const { data: publicData } = admin.storage.from("site-images").getPublicUrl(key);
+            if (publicData?.publicUrl) photoByListing.set(photo.listing_id, publicData.publicUrl);
+          } else if (key.startsWith("drafts/")) {
+            const { data: signed } = await admin.storage.from("site-images-drafts").createSignedUrl(key, 900);
+            if (signed?.signedUrl) photoByListing.set(photo.listing_id, signed.signedUrl);
+          }
+        }
+      }
+      const rows = await Promise.all((data ?? []).map(async (item: any) => {
+        let photoUrl = item.listing_id ? photoByListing.get(item.listing_id) ?? null : null;
+        if (!photoUrl && item.media_object_key) {
+          const { data: signed } = await admin.storage.from("site-images-drafts")
+            .createSignedUrl(item.media_object_key, 900);
+          photoUrl = signed?.signedUrl ?? null;
+        }
         const campaign: any = campaignByFirm.get(item.firm_id);
         const usedToday = campaign?.usage_date === turkeyDate ? campaign.used_count : 0;
-        return { ...item, photo_url: signedError ? null : signed?.signedUrl ?? null,
-          daily_used: usedToday, daily_quota: campaign?.quota ?? 10,
+        return { ...item, listing: item.listing_id ? listingById.get(item.listing_id) ?? null : null,
+          photo_url: photoUrl, daily_used: usedToday, daily_quota: campaign?.quota ?? 10,
           campaign_active: campaign?.is_active ?? false };
       }));
-      return json({ success: true, data: rows, total: rows.length });
+      return json({ success: true, data: rows, total: count ?? 0, page, pageSize });
+    }
+
+    if (action === "whatsapp_intake_detail") {
+      if (typeof body.intakeId !== "string") return json({ error: "WhatsApp kayıt numarası gereklidir." }, 400);
+      const { data, error } = await admin.from("whatsapp_listing_intakes")
+        .select("id,title,status").eq("id", body.intakeId).maybeSingle();
+      if (error || !data) return json({ error: "WhatsApp kaydı bulunamadı." }, 404);
+      return json({ success: true, data });
     }
 
     if (action === "set_whatsapp_intake_title") {
@@ -251,6 +287,13 @@ Deno.serve(async (req) => {
       else if (kind === "featured") query = admin.from("featured_listings").select("id,listing_id,price_try,duration_days,starts_at,ends_at,payment_status,status,created_at,listings(title)", { count: "exact" }).order("created_at", { ascending: false });
       else return json({ error: "Liste türü geçersiz." }, 400);
 
+      if (kind === "listings") {
+        const { data: whatsappRows, error: whatsappError } = await admin.from("whatsapp_listing_intakes")
+          .select("listing_id").not("listing_id", "is", null);
+        if (whatsappError) return json({ error: "WhatsApp ilan bağlantıları okunamadı." }, 500);
+        const whatsappListingIds = (whatsappRows ?? []).map((row: any) => row.listing_id).filter(Boolean);
+        if (whatsappListingIds.length) query = query.not("id", "in", "(" + whatsappListingIds.join(",") + ")");
+      }
       const { data, error, count } = await query.range(from, to);
       if (error) return json({ error: "Yönetim listesi alınamadı." }, 500);
       return json({ success: true, kind, data, total: count ?? 0, page, pageSize });
