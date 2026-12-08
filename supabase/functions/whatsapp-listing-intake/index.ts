@@ -223,7 +223,7 @@ Deno.serve(async (req: Request) => {
 
             const { data: vehicleRows, error: vehicleLookupError } = await supabase
               .from("vehicle_models")
-              .select("id,name,brand_id,vehicle_brands!inner(name,is_active)")
+              .select("id,name,brand_id,vehicle_brands!inner(name,is_active,vehicle_types(name))")
               .eq("is_active", true)
               .eq("vehicle_brands.is_active", true);
             if (vehicleLookupError) throw vehicleLookupError;
@@ -233,7 +233,7 @@ Deno.serve(async (req: Request) => {
                 id: model.id,
                 name: model.name,
                 brand_id: model.brand_id,
-                brand: model.vehicle_brands,
+                brand: { name: model.vehicle_brands.name, vehicle_type: model.vehicle_brands.vehicle_types?.name ?? "" },
               })),
             );
 
