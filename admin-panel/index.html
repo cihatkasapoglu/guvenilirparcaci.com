@@ -122,7 +122,7 @@ $("tbody").onclick=async e=>{
    '<div class="notice">Kaydettiğiniz bilgiler taslakta kalır. Yayına almak için ayrıca “Yayına al” işlemini onaylamanız gerekir.</div>';
   $("modal").classList.remove("hidden");
   $("adminModelSearch").oninput=()=>{const q=$("adminModelSearch").value.toLocaleLowerCase("tr-TR");Array.from($("adminModelIds").options).forEach(o=>o.hidden=!o.text.toLocaleLowerCase("tr-TR").includes(q));};
-  $("adminCategory").onchange=()=>{if(Number($("adminCategory").value)!==Number(listing.category_id))$("adminSubcategory").innerHTML='<option value="">Alt kategori seçilmedi</option>';};
+  $("adminCategory").onchange=async()=>{const categoryId=$("adminCategory").value;$("adminSubcategory").innerHTML='<option value="">Alt kategori seçilmedi</option>';if(!categoryId)return;try{const result=await api({action:"admin_subcategories",categoryId});$("adminSubcategory").innerHTML='<option value="">Alt kategori seçilmedi</option>'+result.data.map(s=>'<option value="'+s.id+'">'+escapeHtml(s.name)+'</option>').join("");}catch(error){showMessage(error.message,true);}};
   pendingAction=async()=>{const modelIds=Array.from($("adminModelIds").selectedOptions).map(o=>Number(o.value));await api({action:"admin_save_listing",listingId:id,description:$("adminEditDescription").value,categoryId:$("adminCategory").value,subcategoryId:$("adminSubcategory").value,modelIds,yearFrom:$("adminYearFrom").value,yearTo:$("adminYearTo").value,fuelType:$("adminFuel").value,engineCode:$("adminEngine").value,oemNumber:$("adminOem").value});};
  }
  if(act==="admin_publish_listing"){
