@@ -115,7 +115,7 @@ export function vehicleModelForTitle(
     const commercialModels = new Set([
       "doblo", "ducato", "fiorino", "scudo", "talento", "qubo",
       "transit", "connect", "courier", "custom", "combo", "vivaro",
-      "expert", "partner", "berlingo", "jumpy", "caddy", " crafter",
+      "expert", "partner", "berlingo", "jumpy", "caddy", "crafter",
     ]);
     let typeBonus = 0;
     if (titleHintsMinibus && /minib[uü]s|midib[uü]s/i.test(vehicleType)) typeBonus = 100;
