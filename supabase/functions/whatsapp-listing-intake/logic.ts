@@ -16,7 +16,7 @@ export function categoryForTitle(title: string): number | null {
     [9, /egzoz|katalizör|katalizor|susturucu|partikül|partikul/],
     [10, /filtre/],
     [12, /jant|lastik|bijon|stepne/],
-    [5, /enjektör|enjektor|yakıt pompası|yakit pompasi|benzin pompası|mazot pompası|ateşleme|atesleme|bobin|buji/],
+    [5, /enjektör|enjektor|yakıt pompası|yakit pompasi|benzin pompası|mazot pompası|şamandıra|samandira|ateşleme|atesleme|bobin|buji/],
     [6, /\\baks\\b|rot başı|rot basi|amortisör|amortisor|salıncak|salincak|direksiyon|porya/],
     [4, /far|stop lambası|stop lambasi|sinyal|ayna|alternatör|alternator|marş motoru|mars motoru|tesisat|beyin|ecu|sensör|sensor/],
     [1, /motor|silindir|piston|krank|subap|supap|turbo|sandık|sandak|silindir kapağı|silindir kapagi/],
@@ -75,7 +75,14 @@ export function subcategoryForTitle(
   title: string,
   subcategories: SubcategoryCandidate[],
 ): SubcategoryCandidate | null {
-  const matches = subcategories.filter((item) => containsCatalogPhrase(title, item.name));
+  const aliases: Record<string, string[]> = {
+    "yakit samandirasi": ["samandira", "depo samandirasi", "yakit samandirasi"],
+  };
+  const matches = subcategories.filter((item) => {
+    const itemName = normalizeCatalogText(item.name);
+    return containsCatalogPhrase(title, item.name) ||
+      (aliases[itemName] ?? []).some((alias) => containsCatalogPhrase(title, alias));
+  });
   if (!matches.length) return null;
   const longest = Math.max(...matches.map((item) => normalizeCatalogText(item.name).length));
   const best = matches.filter((item) => normalizeCatalogText(item.name).length === longest);
