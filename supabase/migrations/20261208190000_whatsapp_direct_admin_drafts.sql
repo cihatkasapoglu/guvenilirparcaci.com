@@ -1,9 +1,10 @@
 -- Ensure every matched WhatsApp photo + title pair becomes an unpublished listing draft.
 -- This inactive category is an internal placeholder only; admins must choose a real active category before saving.
-insert into public.categories (id, name, slug, sort_order, is_active)
-values (13, 'Yönetici Seçimi Bekliyor', 'yonetici-secimi-bekliyor', 999, false)
-on conflict (id) do update
-set name = excluded.name, slug = excluded.slug, sort_order = excluded.sort_order, is_active = false;
+insert into public.categories (name, slug, sort_order, is_active)
+select 'Yönetici Seçimi Bekliyor', 'yonetici-secimi-bekliyor', 999, false
+where not exists (
+  select 1 from public.categories where slug = 'yonetici-secimi-bekliyor'
+);
 
 create or replace function public.create_whatsapp_draft_listing(
   p_intake_id uuid,
