@@ -143,6 +143,14 @@ Deno.serve(async (req) => {
       return json({ success: true, data: rows, total: count ?? 0, page, pageSize });
     }
 
+    if (action === "whatsapp_intake_detail") {
+      if (typeof body.intakeId !== "string") return json({ error: "WhatsApp kayıt numarası gereklidir." }, 400);
+      const { data, error } = await admin.from("whatsapp_listing_intakes")
+        .select("id,title,status").eq("id", body.intakeId).maybeSingle();
+      if (error || !data) return json({ error: "WhatsApp kaydı bulunamadı." }, 404);
+      return json({ success: true, data });
+    }
+
     if (action === "set_whatsapp_intake_title") {
       const intakeId = typeof body.intakeId === "string" ? body.intakeId : "";
       const title = typeof body.title === "string" ? body.title.trim() : "";
