@@ -88,7 +88,7 @@ export type VehicleModelCandidate = {
   id: number;
   name: string;
   brand_id: number;
-  brand: { name: string } | { name: string }[] | null;
+  brand: { name: string; vehicle_type?: string } | { name: string; vehicle_type?: string }[] | null;
 };
 
 export function vehicleModelForTitle(
@@ -109,9 +109,24 @@ export function vehicleModelForTitle(
     const brandMatches = [brandName, ...(aliases[normalizeCatalogText(brandName)] ?? [])]
       .some((name) => containsCatalogPhrase(title, name));
     if (!brandMatches || !containsCatalogPhrase(title, model.name)) continue;
+    const vehicleType = brandRecord?.vehicle_type ?? "";
+    const titleHintsCommercial = /hafif ticari|panelvan|kamyonet|ticari/i.test(title);
+    const titleHintsMinibus = /minib[uü]s|midib[uü]s/i.test(title);
+    const commercialModels = new Set([
+      "doblo", "ducato", "fiorino", "scudo", "talento", "qubo",
+      "transit", "connect", "courier", "custom", "combo", "vivaro",
+      "expert", "partner", "berlingo", "jumpy", "caddy", " crafter",
+    ]);
+    let typeBonus = 0;
+    if (titleHintsMinibus && /minib[uü]s|midib[uü]s/i.test(vehicleType)) typeBonus = 100;
+    else if (titleHintsCommercial && /hafif ticari|ticari|kamyonet/i.test(vehicleType)) typeBonus = 100;
+    else if (!titleHintsMinibus && !titleHintsCommercial &&
+      commercialModels.has(normalizeCatalogText(model.name)) &&
+      /hafif ticari/i.test(vehicleType)) typeBonus = 20;
+    else if (!titleHintsMinibus && !titleHintsCommercial && /otomobil/i.test(vehicleType)) typeBonus = 10;
     matches.push({
       id: model.id,
-      score: normalizeCatalogText(brandName).length + normalizeCatalogText(model.name).length,
+      score: normalizeCatalogText(brandName).length + normalizeCatalogText(model.name).length + typeBonus,
     });
   }
   if (!matches.length) return null;
