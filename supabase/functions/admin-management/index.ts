@@ -90,6 +90,15 @@ Deno.serve(async (req) => {
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 
+    if (action === "firm_detail") {
+      if (typeof body.firmId !== "string" || !body.firmId) return json({ error: "Firma numarası gereklidir." }, 400);
+      const { data, error } = await admin.from("firms")
+        .select("id,name,contact_name,tax_or_identity_number,phone,whatsapp,email,province,district,address,description,status,created_at,email_verified_at")
+        .eq("id", body.firmId).maybeSingle();
+      if (error || !data) return json({ error: "Firma bilgileri alınamadı." }, 404);
+      return json({ success: true, data });
+    }
+
     if (action === "whatsapp_intakes") {
       const { data, error, count } = await admin.from("whatsapp_listing_intakes")
         .select("id,firm_id,sender_phone,title,status,received_at,media_object_key,campaign_id,listing_id,firms(name)", { count: "exact" })
