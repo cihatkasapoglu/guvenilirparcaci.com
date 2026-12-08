@@ -229,12 +229,18 @@ Deno.serve(async (req: Request) => {
             if (vehicleLookupError) throw vehicleLookupError;
             const matchedVehicleModelId = vehicleModelForTitle(
               title,
-              (vehicleRows ?? []).map((model: any) => ({
-                id: model.id,
-                name: model.name,
-                brand_id: model.brand_id,
-                brand: { name: model.vehicle_brands.name, vehicle_type: model.vehicle_brands.vehicle_types?.name ?? "" },
-              })),
+              (vehicleRows ?? []).map((model: any) => {
+                const brand = Array.isArray(model.vehicle_brands)
+                  ? model.vehicle_brands[0] : model.vehicle_brands;
+                const vehicleType = Array.isArray(brand?.vehicle_types)
+                  ? brand.vehicle_types[0] : brand?.vehicle_types;
+                return {
+                  id: model.id,
+                  name: model.name,
+                  brand_id: model.brand_id,
+                  brand: { name: brand?.name ?? "", vehicle_type: vehicleType?.name ?? "" },
+                };
+              }),
             );
 
             if (categoryId === null) {
