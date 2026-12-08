@@ -209,11 +209,18 @@ Deno.serve(async (req: Request) => {
             if (pairError) throw pairError;
             if (!paired?.ok) continue;
 
-            // Create a real but unpublished listing draft when the title maps
-            // confidently to a known category. Unknown categories remain in the
-            // admin review queue rather than being assigned a misleading category.
-            const categoryId = title.length >= 5 ? categoryForTitle(title) : null;
-            if (categoryId === null) continue;
+            // Always create the private draft after a valid photo + title pair.
+            // If title classification is uncertain, use the hidden admin-only
+            // placeholder category; the administrator chooses the real category.
+            let categoryId = title.length >= 5 ? categoryForTitle(title) : null;
+            if (categoryId === null) {
+              const { data: fallbackCategory, error: fallbackError } = await supabase
+                .from("categories").select("id")
+                .eq("slug", "yonetici-secimi-bekliyor").maybeSingle();
+              if (fallbackError) throw fallbackError;
+              if (!fallbackCategory) throw new Error("Yönetici kategori bekleme kaydı bulunamadı.");
+              categoryId = fallbackCategory.id;
+            }
 
             const { data: intake, error: intakeReadError } = await supabase
               .from("whatsapp_listing_intakes")
