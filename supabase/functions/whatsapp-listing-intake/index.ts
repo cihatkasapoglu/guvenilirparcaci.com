@@ -122,7 +122,7 @@ Deno.serve(async (req: Request) => {
               .gte("created_at", dayStart)
               .not("status", "in", "(rejected,expired)");
             if (dailyPhotoCountError) throw dailyPhotoCountError;
-            if ((photosToday ?? 0) >= 10) continue;
+            if ((photosToday ?? 0) >= campaign.quota) continue;
 
             const { data: alreadyReceived, error: duplicateError } = await supabase
               .from("whatsapp_listing_intakes").select("id")
