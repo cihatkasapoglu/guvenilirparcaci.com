@@ -205,7 +205,7 @@ Deno.serve(async (req) => {
       const slugBase = title.toLocaleLowerCase("tr-TR")
         .replaceAll("ı", "i").replaceAll("ğ", "g").replaceAll("ü", "u")
         .replaceAll("ş", "s").replaceAll("ö", "o").replaceAll("ç", "c")
-        .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90);
       const nextSlug = (slugBase || "whatsapp-ilan") + "-" + suffix;
 
