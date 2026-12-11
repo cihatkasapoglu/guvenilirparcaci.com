@@ -1,6 +1,5 @@
 import {
   canAutoPublishClassifiedListing,
-  hasExplicitPartTypeForTitle,
   categoryForTitle,
   listingSlug,
   normalizePhone,
@@ -65,12 +64,17 @@ Deno.test("vehicle matching requires both brand and model and rejects unresolved
   }
 });
 
-Deno.test("automatic publication requires an explicit new or used part type", () => {
-  for (const title of ["Hyundai Accent Era çıkma motor", "Fiat Egea ikinci el kapı", "Toyota Corolla sıfır far", "Renault Clio 0 km tampon"]) {
-    if (!hasExplicitPartTypeForTitle(title)) throw new Error("Explicit part type not detected: " + title);
-  }
+Deno.test("unspecified part type defaults to used and does not block auto-publication", () => {
   for (const title of ["Hyundai Accent Era motor", "Fiat Egea sağ ön kapı", "BMW 320 far"]) {
-    if (hasExplicitPartTypeForTitle(title)) throw new Error("Unclear part type must require review: " + title);
+    if (!canAutoPublishClassifiedListing(1, null, 42)) {
+      throw new Error("A missing part-type label must not block otherwise classified publication: " + title);
+    }
+    if (partTypeForTitle(title) !== "used") {
+      throw new Error("Unspecified part type must default to used: " + title);
+    }
+  }
+  if (partTypeForTitle("Toyota Corolla sıfır far") !== "new") {
+    throw new Error("Explicit zero/new wording must still select new stock");
   }
 });
 
