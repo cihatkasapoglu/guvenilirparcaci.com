@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b55">
+<meta name="robots" content="noindex,nofollow">
+<title>Üye Girişi ve Kayıt | GüvenilirParçacı</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app/app.css">
+<style>
+body{min-height:100svh;padding-bottom:calc(24px + env(safe-area-inset-bottom));background:linear-gradient(160deg,#eef2f8,#f7f9fc 48%,#eef2f8)}
+.member-shell{width:min(100% - 32px,470px);margin:clamp(28px,7vh,68px) auto 30px}
+.member-back{display:inline-flex;align-items:center;gap:8px;color:#173b70;text-decoration:none;font-size:14px;font-weight:750;margin:0 0 17px}
+.member-card{background:#fff;border:1px solid #e6ebf3;border-radius:24px;padding:25px 22px;box-shadow:0 18px 50px #102b5514}
+.member-logo{display:block;width:205px;height:48px;object-fit:contain;object-position:left center;margin:0 0 22px}
+.member-eyebrow{font-size:10px;letter-spacing:1.4px;font-weight:800;color:#b85d0b}
+.member-card h1{font-size:27px;line-height:1.15;letter-spacing:-.7px;color:#172033;margin:9px 0}
+.member-intro{font-size:14px;line-height:1.55;color:#667085;margin:0 0 18px}
+.member-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;background:#f1f4f8;border-radius:13px;margin:18px 0}
+.member-tabs button{height:43px;border:0;border-radius:10px;background:transparent;color:#475467;font-size:13px;font-weight:800}
+.member-tabs button.active{background:#fff;color:#102b55;box-shadow:0 2px 8px #102b5514}
+.member-field{display:block;margin:14px 0 0}
+.member-field>span{display:block;font-size:13px;font-weight:750;color:#344054;margin-bottom:7px}
+.member-field input{width:100%;height:49px;border:1px solid #d8dfeb;border-radius:12px;padding:0 13px;font:15px Arial,Helvetica,sans-serif;color:#172033;background:#fbfcfe;outline:none}
+.member-field input:focus{border-color:#f58216;box-shadow:0 0 0 3px #f5821620}
+.member-password{display:flex;gap:8px}.member-password input{min-width:0;flex:1}
+.member-show{flex:0 0 58px;border:1px solid #e2e7ef;border-radius:12px;background:#f5f7fb;color:#344054;font-weight:750}
+.member-check{display:flex;align-items:flex-start;gap:9px;margin:15px 0;color:#667085;font-size:12px;line-height:1.55}
+.member-check input{margin:3px 0 0;accent-color:#f58216}
+.member-check a,.member-links a{color:#173b70;font-weight:700}
+.member-submit{width:100%;height:51px;margin-top:19px;border:0;border-radius:13px;background:#f58216;color:white;font-size:14px;font-weight:800;box-shadow:0 7px 16px #f5821633}
+.member-submit:disabled{opacity:.6}
+.member-status{display:none;margin-top:14px;padding:12px 13px;border-radius:11px;font-size:13px;line-height:1.5}
+.member-status.show{display:block}.member-status.error{background:#fff1f0;color:#b42318;border:1px solid #fecdca}.member-status.success{background:#ecfdf3;color:#067647;border:1px solid #abefc6}
+.member-links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px;font-size:12px}
+.member-note{margin-top:18px;padding:12px;border-radius:12px;background:#f3f6fb;color:#667085;font-size:12px;line-height:1.5}
+.member-note strong{color:#344054}
+@media(max-width:380px){.member-card{padding:22px 17px}.member-card h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header class="app-header"><a class="brand" href="/app/" aria-label="GüvenilirParçacı ana sayfa"><img src="/guvenilir-parcaci.jpg" alt="GüvenilirParçacı"></a></header>
+<main class="member-shell">
+<a class="member-back" href="/app/">← Uygulamaya dön</a>
+<section class="member-card" aria-labelledby="memberTitle">
+<img class="member-logo" src="/guvenilir-parcaci.jpg" alt="GüvenilirParçacı">
+<span class="member-eyebrow">MÜŞTERİ HESABI</span>
+<h1 id="memberTitle">GüvenilirParçacı'ya hoş geldiniz</h1>
+<p class="member-intro">Favori ilanlarınızı kaydetmek ve hesabınızı yönetmek için giriş yapın veya ücretsiz üye olun.</p>
+<div class="member-tabs" role="tablist" aria-label="Hesap işlemi"><button id="loginTab" class="active" type="button" role="tab" aria-selected="true">Giriş yap</button><button id="signupTab" type="button" role="tab" aria-selected="false">Ücretsiz üye ol</button></div>
+<div id="memberStatus" class="member-status" role="status" aria-live="polite"></div>
+<form id="loginForm">
+<label class="member-field"><span>E-posta adresi</span><input id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com" required></label>
+<label class="member-field"><span>Şifre</span><div class="member-password"><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Şifrenizi girin" required><button class="member-show" id="showLoginPassword" type="button">Göster</button></div></label>
+<button class="member-submit" id="loginButton" type="submit">Üye hesabıma giriş yap →</button>
+</form>
+<form id="signupForm" hidden>
+<label class="member-field"><span>Ad soyad</span><input id="fullName" type="text" autocomplete="name" maxlength="120" placeholder="Adınız ve soyadınız" required></label>
+<label class="member-field"><span>E-posta adresi</span><input id="signupEmail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com" required></label>
+<label class="member-field"><span>Şifre (en az 8 karakter)</span><div class="member-password"><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" placeholder="En az 8 karakter" required><button class="member-show" id="showSignupPassword" type="button">Göster</button></div></label>
+<label class="member-check"><input id="terms" type="checkbox" required><span><a href="/uyelik-sozlesmesi.html" target="_blank" rel="noopener">Üyelik Sözleşmesi</a> ve <a href="/kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum ve kabul ediyorum.</span></label>
+<button class="member-submit" id="signupButton" type="submit">Ücretsiz hesabımı oluştur →</button>
+</form>
+<div class="member-links"><a href="/app/">← Ana sayfa</a><a href="/app/firma-giris.html">Firma hesabı mı kullanıyorsunuz?</a></div>
+<div class="member-note"><strong>Üyelik ücretsizdir.</strong><br>İlanları üye olmadan da inceleyebilirsiniz. Üye hesabınız firma hesabından ayrıdır.</div>
+</section>
+</main>
+<script type="module">
+import{createClient}from"https://esm.sh/@supabase/supabase-js@2";
+const sb=createClient("https://ugqsazhpfnqiqonhvkcb.supabase.co","sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ");
+const $=id=>document.getElementById(id);
+const loginForm=$("loginForm"),signupForm=$("signupForm");
+function status(message,type="error"){const el=$("memberStatus");el.textContent=message;el.className="member-status show "+type;}
+function clearStatus(){$("memberStatus").className="member-status";}
+function tab(which){const login=which==="login";loginForm.hidden=!login;signupForm.hidden=login;$("loginTab").classList.toggle("active",login);$("signupTab").classList.toggle("active",!login);$("loginTab").setAttribute("aria-selected",String(login));$("signupTab").setAttribute("aria-selected",String(!login));clearStatus();}
+$("loginTab").addEventListener("click",()=>tab("login"));$("signupTab").addEventListener("click",()=>tab("signup"));
+function togglePassword(inputId,buttonId){const input=$(inputId),button=$(buttonId);button.addEventListener("click",()=>{const show=input.type==="password";input.type=show?"text":"password";button.textContent=show?"Gizle":"Göster";});}
+togglePassword("loginPassword","showLoginPassword");togglePassword("signupPassword","showSignupPassword");
+loginForm.addEventListener("submit",async event=>{event.preventDefault();clearStatus();const email=$("loginEmail").value.trim(),password=$("loginPassword").value;if(!email||!$("loginEmail").checkValidity()){status("Lütfen geçerli bir e-posta adresi girin.");return;}const button=$("loginButton");button.disabled=true;button.textContent="Giriş yapılıyor…";try{const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;if(!data.user?.email_confirmed_at){await sb.auth.signOut();throw new Error("E-posta adresinizi doğruladıktan sonra giriş yapabilirsiniz.");}status("Giriş başarılı. Hesabınız açılıyor…","success");location.replace("/uye-panel/");}catch(error){const m=String(error?.message||"");status(m.toLowerCase().includes("invalid login credentials")?"E-posta adresi veya şifre hatalı. Bilgilerinizi kontrol edin.":m||"Giriş yapılamadı.");}finally{button.disabled=false;button.textContent="Üye hesabıma giriş yap →";}});
+signupForm.addEventListener("submit",async event=>{event.preventDefault();clearStatus();const full_name=$("fullName").value.trim(),email=$("signupEmail").value.trim(),password=$("signupPassword").value;if(full_name.length<3){status("Lütfen adınızı ve soyadınızı girin.");return;}if(password.length<8){status("Şifreniz en az 8 karakter olmalı.");return;}if(!$("terms").checked){status("Üyelik sözleşmesini ve KVKK metnini onaylamalısınız.");return;}const button=$("signupButton");button.disabled=true;button.textContent="Hesabınız oluşturuluyor…";try{const{data,error}=await sb.auth.signUp({email,password,options:{data:{full_name},emailRedirectTo:location.origin+"/"}});if(error)throw error;if(data.session&&data.user?.email_confirmed_at){status("Üyeliğiniz oluşturuldu. Hesabınıza yönlendiriliyorsunuz.","success");location.replace("/uye-panel/");return;}tab("login");$("loginEmail").value=email;status("Kayıt başarılı. E-posta adresinize gönderdiğimiz doğrulama bağlantısına tıklayın. Doğruladıktan sonra giriş yapabilirsiniz.","success");}catch(error){status(error?.message||"Kayıt tamamlanamadı.");}finally{button.disabled=false;button.textContent="Ücretsiz hesabımı oluştur →";}});
+sb.auth.getSession().then(({data})=>{if(data.session)location.replace("/uye-panel/");}).catch(()=>{});
+const params=new URLSearchParams(location.search);if(params.get("verified")==="1")status("E-posta doğrulandı. Şifrenizle giriş yapabilirsiniz.","success");
+</script>
+</body></html>
