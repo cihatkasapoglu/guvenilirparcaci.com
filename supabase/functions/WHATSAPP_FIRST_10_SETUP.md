@@ -48,8 +48,8 @@ Bu özellik, aktif üyeliği olan firmaların WhatsApp fotoğraf + hemen ardınd
 ## Yönetici inceleme ve yayınlama
 
 1. Yönetici panelinde **WhatsApp Günlük 10 İlan** bölümünden başlık bekleyen veya belirsiz kayıtları açın.
-2. Fotoğrafı kontrol edin; gerekiyorsa başlık girin. Kategori/parça türünü seçip **Taslak oluştur** işlemini yapın.
-3. Sınıflandırması eksik kayıtlarda kategori ve parça türünü seçip **Taslak oluştur** işlemini yapın. Ardından **Düzenle** ile açıp eksik araç marka/model ve diğer bilgileri tamamlayın.
+2. Fotoğrafı kontrol edin; gerekiyorsa başlığı düzeltin. Sınıflandırması eksik kayıtlarda kategori ve parça türünü seçip **Taslak oluştur** işlemini yapın.
+3. Oluşan taslağı **Düzenle** ile açıp eksik araç marka/model ve diğer bilgileri tamamlayın.
 4. Kaydedin. **Yayına al** düğmesiyle manuel yayın yapın. Aktif üyelik, paket kotası, araç uyumluluğu ve fotoğraf sayısı yeniden doğrulanır.
 
 The admin panel includes a **WhatsApp Günlük 10 İlan** queue for unmatched titles, ambiguous photo/title pairs, and submissions whose category could not be classified. Administrators can open a short-lived signed link to each private photo and reject an intake. Rejected paired submissions release their reserved daily slot if rejected on the same Turkey-local calendar day. Confidently classified WhatsApp listings are automatically published after membership, quota and photo checks. Unmatched or conflicting classifications stay in the admin review queue; if publication checks fail, the created draft is returned to that queue.
