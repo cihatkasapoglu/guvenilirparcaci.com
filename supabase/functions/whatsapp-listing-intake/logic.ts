@@ -25,6 +25,17 @@ export function categoryForTitle(title: string): number | null {
   return rules.find(([, pattern]) => pattern.test(t))?.[0] ?? null;
 }
 
+export function canAutoPublishClassifiedListing(
+  categoryId: number | null,
+  subcategoryCategoryId: number | null,
+  vehicleModelId: number | null,
+): boolean {
+  if (!Number.isSafeInteger(categoryId) || (categoryId ?? 0) < 1) return false;
+  if (!Number.isSafeInteger(vehicleModelId) || (vehicleModelId ?? 0) < 1) return false;
+  if (subcategoryCategoryId !== null && subcategoryCategoryId !== categoryId) return false;
+  return true;
+}
+
 export function partTypeForTitle(title: string): "new" | "used" {
   return /sıfır|sifir|yeni|0\s*km|sandık|sandak/i.test(title) ? "new" : "used";
 }

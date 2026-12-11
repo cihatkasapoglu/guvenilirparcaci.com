@@ -1,9 +1,11 @@
 import {
+  canAutoPublishClassifiedListing,
   categoryForTitle,
   listingSlug,
   normalizePhone,
   partTypeForTitle,
   validSignature,
+  vehicleModelForTitle,
 } from "../whatsapp-listing-intake/logic.ts";
 
 Deno.test("phone normalization supports Turkish national and international forms", () => {
@@ -38,6 +40,27 @@ Deno.test("title categorization recognizes the marketplace category IDs", () => 
     if (categoryForTitle(title) !== expected) {
       throw new Error("Wrong category for title: " + title);
     }
+  }
+});
+
+Deno.test("automatic publication requires an unambiguous active category and vehicle model", () => {
+  if (!canAutoPublishClassifiedListing(1, 1, 42)) throw new Error("Complete classification should auto-publish");
+  if (!canAutoPublishClassifiedListing(1, null, 42)) throw new Error("Missing optional subcategory should not block publication");
+  if (canAutoPublishClassifiedListing(null, null, 42)) throw new Error("Missing category must require review");
+  if (canAutoPublishClassifiedListing(1, 1, null)) throw new Error("Missing vehicle model must require review");
+  if (canAutoPublishClassifiedListing(1, 2, 42)) throw new Error("Conflicting subcategory must require review");
+});
+
+Deno.test("vehicle matching requires both brand and model and rejects unresolved matches", () => {
+  const models = [
+    { id: 11, name: "Accent Era", brand_id: 1, brand: { name: "Hyundai", vehicle_type: "Otomobil" } },
+    { id: 12, name: "i20", brand_id: 1, brand: { name: "Hyundai", vehicle_type: "Otomobil" } },
+  ];
+  if (vehicleModelForTitle("Hyundai Accent Era motor", models) !== 11) {
+    throw new Error("Exact brand/model match failed");
+  }
+  if (vehicleModelForTitle("Hyundai motor", models) !== null) {
+    throw new Error("Brand without model must remain unresolved");
   }
 });
 

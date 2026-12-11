@@ -1,6 +1,6 @@
 # WhatsApp Günlük 10 İlan — pilot kurulumu
 
-Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ardından gelen başlık mesajlarını alır. Her firma için Türkiye saatiyle takvim günü başına en fazla 10 eşleşmiş ilan kabul edilir. Fotoğraflar `site-images-drafts` özel bucket'ında tutulur; ilanlar otomatik yayımlanmaz.
+Bu özellik, aktif üyeliği olan firmaların WhatsApp fotoğraf + hemen ardından gelen başlık mesajlarını alır. Her firma için Türkiye saatiyle takvim günü başına en fazla 10 eşleşmiş ilan kabul edilir. Fotoğraflar önce `site-images-drafts` özel bucket'ında tutulur. Marka/model/kategori güvenilir biçimde eşleşirse ilan otomatik yayınlanır; eksik veya çelişkili bilgi varsa yönetici incelemesinde bekler.
 
 ## Akış
 
@@ -10,10 +10,11 @@ Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ar
 - Sonraki 15 dakika içinde gelen tek bir metin mesajı, tek bekleyen fotoğraf varsa başlık olarak eşleştirilir.
 - Birden fazla eşleşmemiş fotoğraf varsa ilgili fotoğraflar `ambiguous` olarak işaretlenir; sistem tahmin ederek eşleştirme yapmaz. Yönetici panelinden başlık girilerek manuel eşleştirme yapılabilir.
 - Eşleşen her fotoğraf + başlık günlük 10'luk sayacı atomik olarak artırır.
-- Başlıktan kategori güvenilir anahtar kelimelerle belirlenebiliyorsa sistem otomatik olarak gerçek bir `draft` ilanı oluşturur, fotoğrafı `listing_images` tablosuna bağlar ve firma il/ilçe bilgisini kullanır.
+- Başlıktan ana kategori ve araç marka/modeli tek bir aktif katalog kaydına eşleşiyorsa sistem gerçek bir taslak ilan oluşturur, fotoğrafı `listing_images` tablosuna bağlar ve firma il/ilçe bilgisini kullanır. Alt kategori eşleşirse eklenir; ana kategoriyle çelişirse otomatik yayın durdurulur.
 - Parça türü başlıkta `sıfır/yeni/0 km/sandık` ifadesi varsa `new`, aksi durumda `used`; fiyat türü `ask` olarak atanır.
-- Araç uyumluluğu ve açıklama henüz WhatsApp mesajında bulunmadığı için taslakta tamamlanması gereken alanlar olarak kalır. Bilinmeyen kategori veya 5 karakterden kısa başlıklar yönetici kuyruğunda bekler; sistem kategori uydurmaz.
-- Taslaklar hiçbir zaman otomatik yayımlanmaz. Firma veya yönetici eksik araç uyumluluğu ve açıklamayı tamamladıktan sonra normal ilan yayınlama akışı kullanılmalıdır.
+- Eşleşen araç modeli ilan uyumluluğuna 2000-2027 yıl aralığıyla eklenir. İlan açıklaması başlıkla aynı olur; başlık ve açıklama için 20 karakterlik alt sınır yoktur. WhatsApp başlığı mevcut 5-65 karakter aralığında olmalıdır.
+- Kategori veya araç modeli bulunamazsa ya da alt kategori ana kategoriyle çelişirse sistem ilan taslağı oluşturmadan kaydı `needs_review` durumunda yönetici kuyruğunda bırakır. Yönetici kategori/parça türünü seçerek taslak oluşturabilir.
+- Sınıflandırması tamamlanan ilanlar `publish_firm_listing` RPC'siyle yayınlanır. Bu işlem firma durumu, aktif üyelik, 1-5 fotoğraf ve paket kotasını yeniden kontrol eder. Bu kontrollerden biri başarısız olursa ilan taslak olarak kalır ve yönetici incelemesine döner. Fotoğraflar yayın alanına yalnızca başarılı yayın akışında taşınır.
 
 ## Supabase hazırlığı
 
@@ -47,8 +48,8 @@ Bu özellik, aktif üyeliği olan tüm firmaların WhatsApp fotoğraf + hemen ar
 ## Yönetici inceleme ve yayınlama
 
 1. Yönetici panelinde **WhatsApp Günlük 10 İlan** bölümünden başlık bekleyen veya belirsiz kayıtları açın.
-2. Fotoğrafı kontrol edin; gerekiyorsa başlık girin. Kategori/parça türünü seçip **Taslak oluştur** işlemini yapın.
-3. **İlanlar** bölümünde ilgili taslağı **Düzenle** ile açın; açıklama, alt kategori, araç marka/model ve varsa yıl, yakıt, motor kodu ve OEM bilgilerini tamamlayın.
-4. Kaydedin. Ardından aynı ilan için **Yayına al** düğmesine ayrıca basın. Aktif üyelik, paket kotası, araç uyumluluğu ve fotoğraf sayısı yeniden doğrulanır.
+2. Fotoğrafı kontrol edin; gerekiyorsa başlığı düzeltin. Sınıflandırması eksik kayıtlarda kategori ve parça türünü seçip **Taslak oluştur** işlemini yapın.
+3. Oluşan taslağı **Düzenle** ile açıp eksik araç marka/model ve diğer bilgileri tamamlayın.
+4. Kaydedin. **Yayına al** düğmesiyle manuel yayın yapın. Aktif üyelik, paket kotası, araç uyumluluğu ve fotoğraf sayısı yeniden doğrulanır.
 
-The admin panel includes a **WhatsApp Günlük 10 İlan** queue for unmatched titles, ambiguous photo/title pairs, and submissions whose category could not be classified. Administrators can open a short-lived signed link to each private photo and reject an intake. Rejected paired submissions release their reserved daily slot if rejected on the same Turkey-local calendar day. Automatically created listings appear as ordinary unpublished drafts in the firm's seller panel and the admin listings area. Nothing is published automatically.
+The admin panel includes a **WhatsApp Günlük 10 İlan** queue for unmatched titles, ambiguous photo/title pairs, and submissions whose category could not be classified. Administrators can open a short-lived signed link to each private photo and reject an intake. Rejected paired submissions release their reserved daily slot if rejected on the same Turkey-local calendar day. Confidently classified WhatsApp listings are automatically published after membership, quota and photo checks. Unmatched or conflicting classifications stay in the admin review queue; if publication checks fail, the created draft is returned to that queue.

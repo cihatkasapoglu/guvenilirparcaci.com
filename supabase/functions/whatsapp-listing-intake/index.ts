@@ -1,9 +1,91 @@
-import { categoryForTitle, listingSlug, normalizePhone, partTypeForTitle, subcategoryForTitle, vehicleModelForTitle, validSignature } from "./logic.ts";
+import { canAutoPublishClassifiedListing, categoryForTitle, listingSlug, normalizePhone, partTypeForTitle, subcategoryForTitle, vehicleModelForTitle, validSignature } from "./logic.ts";
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+async function movePublicImagesToDraft(supabase: any, listingId: string) {
+  const { data: images, error } = await supabase.from("listing_images")
+    .select("id,r2_object_key").eq("listing_id", listingId);
+  if (error) throw new Error("İlan fotoğraf kayıtları okunamadı: " + error.message);
+  for (const image of images ?? []) {
+    const key = String(image.r2_object_key ?? "");
+    if (!key.startsWith("listings/" + listingId + "/")) continue;
+    const draftKey = key.replace(/^listings\//, "drafts/");
+    const { data: file, error: downloadError } = await supabase.storage.from("site-images").download(key);
+    if (downloadError || !file) throw new Error("Yayın fotoğrafı taslağa geri alınamadı: " + key);
+    const { error: uploadError } = await supabase.storage.from("site-images-drafts").upload(draftKey, file, {
+      contentType: file.type || "image/jpeg", upsert: true,
+    });
+    if (uploadError) throw new Error("Fotoğraf taslak alana geri alınamadı: " + uploadError.message);
+    const { error: updateError } = await supabase.from("listing_images").update({ r2_object_key: draftKey })
+      .eq("id", image.id).eq("listing_id", listingId);
+    if (updateError) throw new Error("Fotoğraf kaydı taslak alana döndürülemedi: " + updateError.message);
+    await supabase.storage.from("site-images").remove([key]);
+  }
+}
+
+async function moveDraftImagesToPublic(supabase: any, listingId: string) {
+  const { data: images, error } = await supabase.from("listing_images")
+    .select("id,r2_object_key").eq("listing_id", listingId);
+  if (error) throw new Error("İlan fotoğraf kayıtları okunamadı: " + error.message);
+  if (!images?.length || images.length > 5) throw new Error("İlanın 1-5 fotoğrafı olmalıdır.");
+  try {
+    for (const image of images) {
+      const key = String(image.r2_object_key ?? "");
+      if (key.startsWith("listings/" + listingId + "/")) continue;
+      if (!key.startsWith("drafts/" + listingId + "/")) {
+        throw new Error("Fotoğrafın taslak depolama yolu geçersiz.");
+      }
+      const publicKey = key.replace(/^drafts\//, "listings/");
+      const { data: file, error: downloadError } = await supabase.storage.from("site-images-drafts").download(key);
+      if (downloadError || !file) throw new Error("Taslak fotoğrafı okunamadı: " + key);
+      const { error: uploadError } = await supabase.storage.from("site-images").upload(publicKey, file, {
+        contentType: file.type || "image/jpeg", upsert: true,
+      });
+      if (uploadError) throw new Error("Fotoğraf yayın alanına aktarılamadı: " + uploadError.message);
+      const { error: updateError } = await supabase.from("listing_images").update({ r2_object_key: publicKey })
+        .eq("id", image.id).eq("listing_id", listingId);
+      if (updateError) {
+        await supabase.storage.from("site-images").remove([publicKey]);
+        throw new Error("Fotoğraf kaydı güncellenemedi: " + updateError.message);
+      }
+      const { error: removeError } = await supabase.storage.from("site-images-drafts").remove([key]);
+      if (removeError) console.error("[whatsapp-listing-intake] private photo cleanup failed:", key, removeError);
+    }
+  } catch (error) {
+    try { await movePublicImagesToDraft(supabase, listingId); }
+    catch (rollbackError) {
+      console.error("[whatsapp-listing-intake] photo rollback failed:", rollbackError);
+    }
+    throw error;
+  }
+}
+
+async function dispatchListingSeo() {
+  const githubToken = Deno.env.get("GITHUB_SEO_TOKEN");
+  if (!githubToken) return;
+  try {
+    const response = await fetch(
+      "https://api.github.com/repos/cihatkasapoglu/guvenilirparcaci.com/actions/workflows/generate-seo-listings.yml/dispatches",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + githubToken,
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ref: "main" }),
+      },
+    );
+    if (!response.ok) console.error("[whatsapp-listing-intake] SEO workflow dispatch failed:", response.status, await response.text());
+  } catch (error) {
+    console.error("[whatsapp-listing-intake] SEO workflow dispatch request failed:", error);
+  }
+}
+
 
 Deno.serve(async (req: Request) => {
   const verifyToken = Deno.env.get("META_VERIFY_TOKEN") || "";
@@ -209,17 +291,16 @@ Deno.serve(async (req: Request) => {
             if (pairError) throw pairError;
             if (!paired?.ok) continue;
 
-            // Always create the private draft after a valid photo + title pair.
-            // If title classification is uncertain, use the hidden admin-only
-            // placeholder category; the administrator chooses the real category.
-            let categoryId = title.length >= 5 ? categoryForTitle(title) : null;
+            // Only confidently classified submissions are eligible for automatic publication.
+            // Missing/ambiguous category, subcategory conflict, or vehicle model stays in the admin queue.
+            const inferredCategoryId = categoryForTitle(title);
             const { data: subcategoryRows, error: subcategoryLookupError } = await supabase
               .from("subcategories")
               .select("id,category_id,name")
               .eq("is_active", true);
             if (subcategoryLookupError) throw subcategoryLookupError;
             const matchedSubcategory = subcategoryForTitle(title, subcategoryRows ?? []);
-            if (matchedSubcategory) categoryId = matchedSubcategory.category_id;
+            const categoryId = inferredCategoryId ?? matchedSubcategory?.category_id ?? null;
 
             const { data: vehicleRows, error: vehicleLookupError } = await supabase
               .from("vehicle_models")
@@ -243,13 +324,27 @@ Deno.serve(async (req: Request) => {
               }),
             );
 
-            if (categoryId === null) {
-              const { data: fallbackCategory, error: fallbackError } = await supabase
-                .from("categories").select("id")
-                .eq("slug", "yonetici-secimi-bekliyor").maybeSingle();
-              if (fallbackError) throw fallbackError;
-              if (!fallbackCategory) throw new Error("Yönetici kategori bekleme kaydı bulunamadı.");
-              categoryId = fallbackCategory.id;
+            const subcategoryCategoryId = matchedSubcategory?.category_id ?? null;
+            const classificationReady = canAutoPublishClassifiedListing(
+              categoryId, subcategoryCategoryId, matchedVehicleModelId,
+            );
+            if (!classificationReady) {
+              console.info("[whatsapp-listing-intake] submission routed to admin review:", {
+                intakeId: candidates[0].id,
+                categoryMatched: categoryId !== null,
+                vehicleModelMatched: matchedVehicleModelId !== null,
+                subcategoryConflict: categoryId !== null && subcategoryCategoryId !== null &&
+                  categoryId !== subcategoryCategoryId,
+              });
+              continue;
+            }
+
+            const { data: activeCategory, error: activeCategoryError } = await supabase
+              .from("categories").select("id").eq("id", categoryId).eq("is_active", true).maybeSingle();
+            if (activeCategoryError) throw activeCategoryError;
+            if (!activeCategory) {
+              console.info("[whatsapp-listing-intake] inactive category routed to admin review:", candidates[0].id);
+              continue;
             }
 
             const { data: intake, error: intakeReadError } = await supabase
@@ -259,11 +354,11 @@ Deno.serve(async (req: Request) => {
             if (intakeReadError) throw intakeReadError;
             if (intake.listing_id) continue;
 
-            // Intake UUID doubles as the draft UUID so Meta retries cannot orphan duplicate photo copies.
+            // Intake UUID doubles as the listing UUID so Meta retries cannot create duplicates.
             const listingId = intake.id;
             const extension = intake.media_mime_type === "image/png" ? "png"
               : intake.media_mime_type === "image/webp" ? "webp" : "jpg";
-            const targetKey = `drafts/${listingId}/${messageId}.${extension}`;
+            const targetKey = "drafts/" + listingId + "/" + messageId + "." + extension;
             const { data: photo, error: photoError } = await supabase.storage
               .from("site-images-drafts").download(intake.media_object_key);
             if (photoError || !photo) throw new Error("Eşleşen WhatsApp fotoğrafı taslak ilana aktarılamadı.");
@@ -291,13 +386,35 @@ Deno.serve(async (req: Request) => {
             );
             if (createListingError) {
               // Keep the private object: a network timeout may hide a committed RPC.
-              // The deterministic intake/listing UUID makes a retry safe.
               throw createListingError;
             }
             if (createdListingId) {
               const { error: cleanupError } = await supabase.storage
                 .from("site-images-drafts").remove([intake.media_object_key]);
               if (cleanupError) console.error("[whatsapp-listing-intake] source photo cleanup failed", cleanupError);
+
+              // The listing description is the title; no 20-character minimum is applied.
+              // The publish RPC independently rechecks firm status, active membership, photo count and quota.
+              try {
+                await moveDraftImagesToPublic(supabase, listingId);
+                const { error: publishError } = await supabase.rpc("publish_firm_listing", {
+                  p_firm_id: firm.id,
+                  p_listing_id: listingId,
+                });
+                if (publishError) throw publishError;
+                await dispatchListingSeo();
+                console.info("[whatsapp-listing-intake] listing automatically published:", listingId);
+              } catch (publishError) {
+                try { await movePublicImagesToDraft(supabase, listingId); }
+                catch (rollbackError) {
+                  console.error("[whatsapp-listing-intake] failed to restore private listing photos:", rollbackError);
+                }
+                const { error: reviewUpdateError } = await supabase.from("whatsapp_listing_intakes")
+                  .update({ status: "needs_review", updated_at: new Date().toISOString() })
+                  .eq("id", intake.id);
+                if (reviewUpdateError) throw reviewUpdateError;
+                console.warn("[whatsapp-listing-intake] classified listing requires admin publication:", listingId, publishError);
+              }
             }
           }
         }
