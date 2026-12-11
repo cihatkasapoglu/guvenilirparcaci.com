@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b55">
+<meta name="robots" content="noindex,nofollow">
+<title>Firma Girişi | GüvenilirParçacı</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app/app.css">
+<style>
+body{min-height:100svh;padding-bottom:calc(24px + env(safe-area-inset-bottom));background:linear-gradient(160deg,#eef2f8,#f7f9fc 48%,#eef2f8)}
+.login-shell{width:min(100% - 32px,460px);margin:clamp(36px,9vh,84px) auto 30px}
+.login-back{display:inline-flex;align-items:center;gap:8px;color:#173b70;text-decoration:none;font-size:14px;font-weight:750;margin:0 0 18px}
+.login-card{background:#fff;border:1px solid #e6ebf3;border-radius:24px;padding:26px 22px;box-shadow:0 18px 50px #102b5514}
+.login-logo{display:block;width:205px;height:48px;object-fit:contain;object-position:left center;margin:0 0 24px}
+.login-eyebrow{font-size:10px;letter-spacing:1.4px;font-weight:800;color:#b85d0b}
+.login-card h1{font-size:28px;line-height:1.15;letter-spacing:-.7px;color:#172033;margin:9px 0}
+.login-intro{font-size:14px;line-height:1.55;color:#667085;margin:0 0 22px}
+.field{display:block;margin:15px 0 0}
+.field span{display:block;font-size:13px;font-weight:750;color:#344054;margin-bottom:7px}
+.field input{width:100%;height:50px;border:1px solid #d8dfeb;border-radius:12px;padding:0 14px;font:15px Arial,Helvetica,sans-serif;color:#172033;background:#fbfcfe;outline:none}
+.field input:focus{border-color:#f58216;box-shadow:0 0 0 3px #f5821620}
+.password-wrap{display:flex;gap:8px}
+.password-wrap input{min-width:0;flex:1}
+.show-password{flex:0 0 58px;border:1px solid #e2e7ef;border-radius:12px;background:#f5f7fb;color:#344054;font-weight:750}
+.login-submit{width:100%;height:52px;margin-top:22px;border:0;border-radius:13px;background:#f58216;color:white;font-size:15px;font-weight:800;box-shadow:0 7px 16px #f5821633}
+.login-submit:disabled{opacity:.6}
+.forgot{display:block;width:100%;margin:15px 0 0;border:0;background:transparent;color:#173b70;font-size:13px;font-weight:750;padding:10px}
+.login-status{display:none;margin-top:15px;padding:12px 13px;border-radius:11px;font-size:13px;line-height:1.5}
+.login-status.show{display:block}.login-status.error{background:#fff1f0;color:#b42318;border:1px solid #fecdca}.login-status.success{background:#ecfdf3;color:#067647;border:1px solid #abefc6}
+.login-note{display:flex;gap:10px;align-items:flex-start;margin-top:20px;padding:13px;border-radius:13px;background:#f3f6fb;color:#667085;font-size:12px;line-height:1.5}
+.login-note strong{color:#344054}
+.login-footer{text-align:center;margin:18px 0;color:#667085;font-size:12px}
+@media(max-width:380px){.login-card{padding:23px 18px}.login-card h1{font-size:25px}}
+</style>
+</head>
+<body>
+<header class="app-header">
+<a class="brand" href="/app/" aria-label="GüvenilirParçacı ana sayfa"><img src="/guvenilir-parcaci.jpg" alt="GüvenilirParçacı"></a>
+</header>
+<main class="login-shell">
+<a class="login-back" href="/app/">← Uygulamaya dön</a>
+<section class="login-card" aria-labelledby="loginTitle">
+<img class="login-logo" src="/guvenilir-parcaci.jpg" alt="GüvenilirParçacı">
+<span class="login-eyebrow">FİRMA YÖNETİM PANELİ</span>
+<h1 id="loginTitle">Tekrar hoş geldiniz</h1>
+<p class="login-intro">İlanlarınızı ve firma bilgilerinizi yönetmek için firma hesabınızla giriş yapın.</p>
+<form id="firmLoginForm">
+<label class="field"><span>E-posta adresi</span><input id="email" type="email" name="email" autocomplete="username" inputmode="email" placeholder="ornek@firma.com" required></label>
+<label class="field"><span>Şifre</span><div class="password-wrap"><input id="password" type="password" name="password" autocomplete="current-password" placeholder="Şifrenizi girin" required><button class="show-password" id="showPassword" type="button" aria-label="Şifreyi göster">Göster</button></div></label>
+<div id="loginStatus" class="login-status" role="status" aria-live="polite"></div>
+<button class="login-submit" id="loginButton" type="submit">Firma hesabıma giriş yap <span aria-hidden="true">→</span></button>
+</form>
+<button class="forgot" id="forgotButton" type="button">Şifremi unuttum</button>
+<div class="login-note"><span aria-hidden="true">🔒</span><div><strong>Güvenli giriş</strong><br>Mevcut firma hesabınız kullanılır. Yeni hesap veya ayrı şifre oluşturulmaz.</div></div>
+<p class="login-footer">Henüz firmanız kayıtlı değil mi? <a href="/seller-panel/kayit.html">Firma hesabı oluşturun</a>.</p>
+</section>
+</main>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const sb=createClient("https://ugqsazhpfnqiqonhvkcb.supabase.co","sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ");
+const $=id=>document.getElementById(id);
+const form=$("firmLoginForm"), email=$("email"), password=$("password"), button=$("loginButton");
+function status(message,type="error"){const el=$("loginStatus");el.textContent=message;el.className="login-status show "+type;}
+function errorMessage(error){const m=String(error?.message||"").toLowerCase();if(m.includes("invalid login credentials")||m.includes("invalid_credentials")||m.includes("user not found")||m.includes("email or password"))return "E-posta adresi veya şifre hatalı. Bilgilerinizi kontrol edin.";if(m.includes("email not confirmed")||m.includes("email_not_confirmed"))return "E-posta adresiniz henüz doğrulanmamış. Gelen kutunuzu kontrol edin.";if(m.includes("fetch")||m.includes("network")||m.includes("timeout"))return "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.";return "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.";}
+$("showPassword").addEventListener("click",()=>{const visible=password.type==="password";password.type=visible?"text":"password";$("showPassword").textContent=visible?"Gizle":"Göster";$("showPassword").setAttribute("aria-label",visible?"Şifreyi gizle":"Şifreyi göster");});
+form.addEventListener("submit",async event=>{event.preventDefault();$("loginStatus").className="login-status";const address=email.value.trim();if(!address||!email.checkValidity()){status("Lütfen geçerli bir e-posta adresi girin.");email.focus();return;}if(!password.value){status("Lütfen şifrenizi girin.");password.focus();return;}button.disabled=true;button.textContent="Giriş yapılıyor…";try{const {data,error}=await sb.auth.signInWithPassword({email:address,password:password.value});if(error)throw error;if(!data.user?.email_confirmed_at){await sb.auth.signOut();throw new Error("email_not_confirmed");}password.value="";status("Giriş başarılı. Firma paneliniz açılıyor…","success");window.location.replace("/seller-panel/");}catch(error){status(errorMessage(error));password.value="";}finally{button.disabled=false;button.innerHTML='Firma hesabıma giriş yap <span aria-hidden="true">→</span>'; }});
+$("forgotButton").addEventListener("click",async()=>{const address=email.value.trim();if(!address||!email.checkValidity()){status("Şifre sıfırlama bağlantısı için önce geçerli e-posta adresinizi girin.");email.focus();return;}const reset=$("forgotButton");reset.disabled=true;reset.textContent="Gönderiliyor…";try{const {error}=await sb.auth.resetPasswordForEmail(address,{redirectTo:location.origin+"/seller-panel/"});if(error)throw error;status("Şifre sıfırlama bağlantısı e-posta adresinize gönderildiyse gelen kutunuzu kontrol edin.","success");}catch(error){status(errorMessage(error));}finally{reset.disabled=false;reset.textContent="Şifremi unuttum";}});
+</script>
+</body>
+</html>
