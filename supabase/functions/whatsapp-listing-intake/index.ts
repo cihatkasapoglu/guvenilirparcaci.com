@@ -1,4 +1,4 @@
-import { canAutoPublishClassifiedListing, categoryForTitle, listingSlug, normalizePhone, partTypeForTitle, subcategoryForTitle, vehicleModelForTitle, validSignature } from "./logic.ts";
+import { canAutoPublishClassifiedListing, categoryForTitle, hasExplicitPartTypeForTitle, listingSlug, normalizePhone, partTypeForTitle, subcategoryForTitle, vehicleModelForTitle, validSignature } from "./logic.ts";
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -327,12 +327,12 @@ Deno.serve(async (req: Request) => {
             const subcategoryCategoryId = matchedSubcategory?.category_id ?? null;
             const classificationReady = canAutoPublishClassifiedListing(
               categoryId, subcategoryCategoryId, matchedVehicleModelId,
-            );
+            ) && hasExplicitPartTypeForTitle(title);
             if (!classificationReady) {
               console.info("[whatsapp-listing-intake] submission routed to admin review:", {
                 intakeId: candidates[0].id,
                 categoryMatched: categoryId !== null,
-                vehicleModelMatched: matchedVehicleModelId !== null,
+                vehicleModelMatched: matchedVehicleModelId !== null,\n              partTypeExplicit: hasExplicitPartTypeForTitle(title),
                 subcategoryConflict: categoryId !== null && subcategoryCategoryId !== null &&
                   categoryId !== subcategoryCategoryId,
               });
