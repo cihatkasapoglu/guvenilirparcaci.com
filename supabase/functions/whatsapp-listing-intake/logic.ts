@@ -36,6 +36,10 @@ export function canAutoPublishClassifiedListing(
   return true;
 }
 
+export function hasExplicitPartTypeForTitle(title: string): boolean {
+  return /sıfır|sifir|yeni|0\\s*km|sandık|sandak|çıkma|cikma|ikinci\\s*el|2\\.\\s*el|kullanılmış|kullanilmis|revizyonlu/i.test(title);
+}
+
 export function partTypeForTitle(title: string): "new" | "used" {
   return /sıfır|sifir|yeni|0\s*km|sandık|sandak/i.test(title) ? "new" : "used";
 }
