@@ -1,5 +1,5 @@
-const CACHE = "guvenilirparcaci-app-v1";
-const SHELL = ["/app/", "/app/index.html", "/app/app.css", "/app/app.js", "/app/manifest.webmanifest", "/guvenilir-parcaci.jpg", "/favicon.svg"];
+const CACHE = "guvenilirparcaci-app-v2";
+const SHELL = ["/app/", "/app/index.html", "/app/app.css", "/app/app.js", "/app/manifest.webmanifest", "/app/ilanlar/", "/app/ilanlar/index.html", "/app/ilanlar/listings.css", "/app/ilanlar/listings.js", "/guvenilir-parcaci.jpg", "/favicon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
