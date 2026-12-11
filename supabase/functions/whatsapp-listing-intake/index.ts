@@ -358,7 +358,7 @@ Deno.serve(async (req: Request) => {
             const listingId = intake.id;
             const extension = intake.media_mime_type === "image/png" ? "png"
               : intake.media_mime_type === "image/webp" ? "webp" : "jpg";
-            const targetKey = \`drafts/\${listingId}/\${messageId}.\${extension}\`;
+            const targetKey = "drafts/" + listingId + "/" + messageId + "." + extension;
             const { data: photo, error: photoError } = await supabase.storage
               .from("site-images-drafts").download(intake.media_object_key);
             if (photoError || !photo) throw new Error("Eşleşen WhatsApp fotoğrafı taslak ilana aktarılamadı.");
@@ -415,7 +415,7 @@ Deno.serve(async (req: Request) => {
                 if (reviewUpdateError) throw reviewUpdateError;
                 console.warn("[whatsapp-listing-intake] classified listing requires admin publication:", listingId, publishError);
               }
-            }            }
+            }
           }
         }
       }
