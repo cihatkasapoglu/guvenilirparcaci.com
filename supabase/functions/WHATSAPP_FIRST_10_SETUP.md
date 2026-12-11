@@ -10,10 +10,10 @@ Bu özellik, aktif üyeliği olan firmaların WhatsApp fotoğraf + hemen ardınd
 - Sonraki 15 dakika içinde gelen tek bir metin mesajı, tek bekleyen fotoğraf varsa başlık olarak eşleştirilir.
 - Birden fazla eşleşmemiş fotoğraf varsa ilgili fotoğraflar `ambiguous` olarak işaretlenir; sistem tahmin ederek eşleştirme yapmaz. Yönetici panelinden başlık girilerek manuel eşleştirme yapılabilir.
 - Eşleşen her fotoğraf + başlık günlük 10'luk sayacı atomik olarak artırır.
-- Başlıktan ana kategori ve araç marka/modeli tek bir aktif katalog kaydına eşleşiyorsa sistem gerçek bir taslak ilan oluşturur, fotoğrafı `listing_images` tablosuna bağlar ve firma il/ilçe bilgisini kullanır. Alt kategori eşleşirse eklenir; ana kategoriyle çelişirse otomatik yayın durdurulur.
+- Başlıktan ana kategori, araç marka/modeli ve parça türü (çıkma veya sıfır) açıkça belirlenebiliyorsa sistem gerçek bir taslak ilan oluşturur, fotoğrafı `listing_images` tablosuna bağlar ve firma il/ilçe bilgisini kullanır. Alt kategori eşleşirse eklenir; ana kategoriyle çelişirse otomatik yayın durdurulur.
 - Parça türü başlıkta `sıfır/yeni/0 km/sandık` ifadesi varsa `new`, aksi durumda `used`; fiyat türü `ask` olarak atanır.
 - Eşleşen araç modeli ilan uyumluluğuna 2000-2027 yıl aralığıyla eklenir. İlan açıklaması başlıkla aynı olur; başlık ve açıklama için 20 karakterlik alt sınır yoktur. WhatsApp başlığı mevcut 5-65 karakter aralığında olmalıdır.
-- Kategori veya araç modeli bulunamazsa ya da alt kategori ana kategoriyle çelişirse sistem ilan taslağı oluşturmadan kaydı `needs_review` durumunda yönetici kuyruğunda bırakır. Yönetici kategori/parça türünü seçerek taslak oluşturabilir.
+- Kategori, araç modeli veya parça türü açıkça belirlenemezse ya da alt kategori ana kategoriyle çelişirse sistem ilan taslağı oluşturmadan kaydı `needs_review` durumunda yönetici kuyruğunda bırakır. Yönetici kategori/parça türünü seçerek taslak oluşturabilir.
 - Sınıflandırması tamamlanan ilanlar `publish_firm_listing` RPC'siyle yayınlanır. Bu işlem firma durumu, aktif üyelik, 1-5 fotoğraf ve paket kotasını yeniden kontrol eder. Bu kontrollerden biri başarısız olursa ilan taslak olarak kalır ve yönetici incelemesine döner. Fotoğraflar yayın alanına yalnızca başarılı yayın akışında taşınır.
 
 ## Supabase hazırlığı
