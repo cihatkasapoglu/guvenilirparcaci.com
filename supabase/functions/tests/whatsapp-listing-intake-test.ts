@@ -1,5 +1,6 @@
 import {
   canAutoPublishClassifiedListing,
+  hasExplicitPartTypeForTitle,
   categoryForTitle,
   listingSlug,
   normalizePhone,
@@ -61,6 +62,15 @@ Deno.test("vehicle matching requires both brand and model and rejects unresolved
   }
   if (vehicleModelForTitle("Hyundai motor", models) !== null) {
     throw new Error("Brand without model must remain unresolved");
+  }
+});
+
+Deno.test("automatic publication requires an explicit new or used part type", () => {
+  for (const title of ["Hyundai Accent Era çıkma motor", "Fiat Egea ikinci el kapı", "Toyota Corolla sıfır far", "Renault Clio 0 km tampon"]) {
+    if (!hasExplicitPartTypeForTitle(title)) throw new Error("Explicit part type not detected: " + title);
+  }
+  for (const title of ["Hyundai Accent Era motor", "Fiat Egea sağ ön kapı", "BMW 320 far"]) {
+    if (hasExplicitPartTypeForTitle(title)) throw new Error("Unclear part type must require review: " + title);
   }
 });
 
