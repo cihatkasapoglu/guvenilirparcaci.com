@@ -332,7 +332,8 @@ Deno.serve(async (req: Request) => {
               console.info("[whatsapp-listing-intake] submission routed to admin review:", {
                 intakeId: candidates[0].id,
                 categoryMatched: categoryId !== null,
-                vehicleModelMatched: matchedVehicleModelId !== null,\n              partTypeExplicit: hasExplicitPartTypeForTitle(title),
+                vehicleModelMatched: matchedVehicleModelId !== null,
+              partTypeExplicit: hasExplicitPartTypeForTitle(title),
                 subcategoryConflict: categoryId !== null && subcategoryCategoryId !== null &&
                   categoryId !== subcategoryCategoryId,
               });
