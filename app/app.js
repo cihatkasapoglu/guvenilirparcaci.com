@@ -10,7 +10,7 @@
   document.getElementById("searchForm")?.addEventListener("submit", (event) => {
     event.preventDefault();
     const query = document.getElementById("partSearch").value.trim();
-    const target = new URL("/marketplace/", window.location.origin);
+    const target = new URL("/app/ilanlar/", window.location.origin);
     if (query) target.searchParams.set("q", query);
     window.location.href = target.toString();
   });
