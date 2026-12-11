@@ -21,10 +21,29 @@
 .detail-spec{border:1px solid #edf0f5;border-radius:11px;padding:11px;background:#f7f9fc}
 .detail-description{font-size:14px;line-height:1.75}
 @media(min-width:700px){.detail-page{padding-top:28px}.detail-card{padding:16px}.detail-main-image{height:390px}}
+
+/* More polished detail screen */
+.detail-page{padding-top:20px}
+.detail-back{font-size:12px;font-weight:800}
+.detail-card{border-radius:19px;box-shadow:0 8px 25px #102b550c}
+.detail-gallery{background:linear-gradient(145deg,#f7f8fb,#edf1f6)}
+.detail-main-image{cursor:zoom-in}
+.detail-type{display:inline-flex;padding:6px 9px;border-radius:20px;background:#fff1e4;color:#a54e00}
+.detail-title{font-size:clamp(22px,6vw,27px);font-weight:800;letter-spacing:-.6px}
+.detail-price{font-size:28px}
+.detail-firm{padding:3px 0}
+.detail-firm-logo{box-shadow:0 3px 12px #102b550c}
+.detail-contact a{min-height:46px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 12px #102b5512}
+.detail-contact a.whatsapp{box-shadow:0 5px 12px #12834a20}
+.detail-spec{min-height:62px}
+.detail-spec b{letter-spacing:.15px}
+.detail-description{color:#344054}
+.detail-lightbox{backdrop-filter:blur(5px)}
+@media(max-width:380px){.detail-page{padding-inline:10px}.detail-card{padding:11px}.detail-title{font-size:21px}.detail-contact a{font-size:12px}}
 </style></head>
 <body>
-<header class="app-header"><a class="back-button" href="/app/ilanlar/" aria-label="İlanlara dön">‹</a><a class="brand" href="/app/"><img src="/guvenilir-parcaci.jpg" alt="GüvenilirParçacı"></a><a class="header-action" href="https://wa.me/908505102110" aria-label="WhatsApp destek">●</a></header>
+<header class="app-header"><a class="back-button" href="/app/ilanlar/" aria-label="İlanlara dön">‹</a><a class="brand" href="/app/"><img src="/guvenilir-parcaci.jpg" alt="GüvenilirParçacı"></a></header>
 <main class="detail-page"><a class="detail-back" href="/app/ilanlar/">← İlanlara dön</a><div id="detailContent" class="detail-loading" role="status">İlan bilgileri yükleniyor…</div></main>
 <div class="detail-lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Ürün fotoğrafı"><button type="button" id="closeLightbox" aria-label="Kapat">×</button><img id="lightboxImage" alt="İlan fotoğrafı"></div>
-<nav class="bottom-nav" aria-label="Alt menü"><a href="/app/"><span>⌂</span>Ana Sayfa</a><a href="/kategoriler/"><span>▦</span>Kategoriler</a><a class="active" href="/app/ilanlar/"><span>⌕</span>İlanlar</a><a href="/seller-panel/"><span>▣</span>Firmalar</a><a href="/uye-giris.html"><span>♙</span>Hesabım</a></nav>
+<nav class="bottom-nav" aria-label="Alt menü"><a href="/app/"><span>⌂</span>Ana Sayfa</a><a href="/kategoriler/"><span>▦</span>Kategoriler</a><a class="active" href="/app/ilanlar/"><span>⌕</span>İlanlar</a><a href="/seller-panel/"><span>▣</span>Firma Girişi</a><a href="/uye-giris.html"><span>♙</span>Hesabım</a></nav>
 <script type="module" src="/app/ilan-detail.js"></script></body></html>
