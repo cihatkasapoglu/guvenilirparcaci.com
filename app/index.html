@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b55">
+<meta name="description" content="GüvenilirParçacı mobil uygulaması. Türkiye genelinde çıkma ve sıfır oto yedek parça ilanlarını keşfedin.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/favicon.svg">
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="stylesheet" href="/app/app.css">
+<title>GüvenilirParçacı | Mobil</title>
+</head>
+<body>
+<header class="app-header">
+  <button class="icon-button menu-button" id="menuButton" aria-label="Menüyü aç" aria-expanded="false">☰</button>
+  <a class="brand" href="/app/" aria-label="GüvenilirParçacı ana sayfa"><img src="/guvenilir-parcaci.jpg" alt="GüvenilirParçacı"></a>
+  <a class="header-action" href="https://wa.me/908505102110" aria-label="WhatsApp destek">●</a>
+</header>
+<nav class="drawer" id="drawer" aria-label="Uygulama menüsü" hidden>
+  <a href="/app/ilanlar/">Tüm İlanlar</a><a href="/kategoriler/">Kategoriler</a><a href="/markalar/">Markalar</a>
+  <a href="/uye-giris.html">Üye Girişi</a><a href="/seller-panel/">Firma Girişi</a>
+</nav>
+<main>
+  <section class="hero">
+    <div class="hero-copy"><span class="eyebrow">TÜRKİYE'NİN GÜVENİLİR PARÇACILARI</span><h1>Çıkma ve sıfır parçalar<br><em>tek platformda</em></h1><p>Aradığın oto yedek parçayı güvenilir firmaların ilanlarında bul.</p></div>
+    <form class="search-panel" id="searchForm">
+      <label for="partSearch">Hangi parçayı arıyorsun?</label>
+      <div class="search-row"><input id="partSearch" name="q" type="search" placeholder="Örn. Hyundai Accent motor" autocomplete="off"><button type="submit">Ara <span aria-hidden="true">→</span></button></div>
+      <div class="quick-filters"><a href="/app/ilanlar/">Tüm ilanlar</a><a href="/app/ilanlar/?part=used">Çıkma parçalar</a><a href="/app/ilanlar/?part=new">Sıfır parçalar</a></div>
+    </form>
+  </section>
+  <section class="section">
+    <div class="section-heading"><div><span class="eyebrow dark">KOLAYCA KEŞFET</span><h2>Kategoriler</h2></div><a href="/kategoriler/">Tümünü gör <span>→</span></a></div>
+    <div class="category-grid">
+      <a href="/app/ilanlar/?q=Motor"><span class="category-icon">⚙</span><b>Motor</b></a>
+      <a href="/app/ilanlar/?q=Şanzıman"><span class="category-icon">▦</span><b>Şanzıman</b></a>
+      <a href="/app/ilanlar/?q=Kaporta"><span class="category-icon">🚘</span><b>Kaporta</b></a>
+      <a href="/app/ilanlar/?q=Elektrik"><span class="category-icon">ϟ</span><b>Elektrik</b></a>
+      <a href="/app/ilanlar/?q=Ateşleme"><span class="category-icon">✳</span><b>Ateşleme</b></a>
+      <a href="/app/ilanlar/?q=Alt%20Takım"><span class="category-icon">⌁</span><b>Alt Takım</b></a>
+      <a href="/app/ilanlar/?q=Fren"><span class="category-icon">◉</span><b>Fren</b></a>
+      <a href="/app/ilanlar/?q=Klima"><span class="category-icon">❄</span><b>Klima</b></a>
+      <a href="/app/ilanlar/?q=Egzoz"><span class="category-icon">≋</span><b>Egzoz</b></a>
+      <a href="/app/ilanlar/?q=Filtre"><span class="category-icon">▤</span><b>Filtre</b></a>
+      <a href="/app/ilanlar/?q=Mekanik"><span class="category-icon">🔧</span><b>Mekanik</b></a>
+      <a href="/app/ilanlar/?q=Jant%20Lastik"><span class="category-icon">◉</span><b>Jant & Lastik</b></a>
+    </div>
+  </section>
+  <section class="feature-strip"><div><span class="eyebrow">GÜVENİLİR ALIŞVERİŞİN ADRESİ</span><h2>İhtiyacın olan parçaya<br>doğru firmadan ulaş.</h2><p>İlanları incele, firmayla doğrudan iletişime geç.</p><a class="light-button" href="/app/ilanlar/">İlanları keşfet <span>→</span></a></div><div class="feature-mark">GP</div></section>
+  <section class="section bottom-links"><a href="/app/ilanlar/"><span>⌕</span><b>İlan ara</b><small>Yayınlanan parçaları incele</small></a><a href="/seller-panel/"><span>▣</span><b>Firma paneli</b><small>İlanlarını yönet</small></a><a href="/uye-giris.html"><span>♙</span><b>Hesabım</b><small>Üye girişi yap</small></a></section>
+</main>
+<footer class="app-footer"><img src="/guvenilir-parcaci.jpg" alt="GüvenilirParçacı"><p>Türkiye'nin Güvenilir Parçacıları</p><a href="/">Masaüstü siteye git</a></footer>
+<nav class="bottom-nav" aria-label="Alt menü"><a class="active" href="/app/"><span>⌂</span>Ana Sayfa</a><a href="/kategoriler/"><span>▦</span>Kategoriler</a><a href="/app/ilanlar/"><span>⌕</span>İlanlar</a><a href="/seller-panel/"><span>▣</span>Firmalar</a><a href="/uye-giris.html"><span>♙</span>Hesabım</a></nav>
+<script src="/app/app.js" defer></script>
+</body></html>
