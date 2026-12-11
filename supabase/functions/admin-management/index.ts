@@ -184,6 +184,77 @@ Deno.serve(async (req) => {
       return json({ success: true });
     }
 
+    if (action === "update_whatsapp_listing_title") {
+      const intakeId = typeof body.intakeId === "string" ? body.intakeId : "";
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      if (!intakeId || title.length < 5 || title.length > 65) {
+        return json({ error: "Başlık 5-65 karakter arasında olmalıdır." }, 400);
+      }
+
+      const { data: intake, error: intakeReadError } = await admin.from("whatsapp_listing_intakes")
+        .select("id,listing_id").eq("id", intakeId).maybeSingle();
+      if (intakeReadError || !intake) return json({ error: "WhatsApp kaydı bulunamadı." }, 404);
+      if (!intake.listing_id) return json({ error: "Bu WhatsApp kaydına bağlı ilan bulunamadı." }, 409);
+
+      const { data: listing, error: listingReadError } = await admin.from("listings")
+        .select("id,slug,title,description,listing_number")
+        .eq("id", intake.listing_id).maybeSingle();
+      if (listingReadError || !listing) return json({ error: "İlan bulunamadı." }, 404);
+
+      const suffix = String(listing.slug ?? "").split("-").pop() || crypto.randomUUID().slice(0, 8);
+      const slugBase = title.toLocaleLowerCase("tr-TR")
+        .replaceAll("ı", "i").replaceAll("ğ", "g").replaceAll("ü", "u")
+        .replaceAll("ş", "s").replaceAll("ö", "o").replaceAll("ç", "c")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90);
+      const nextSlug = (slugBase || "whatsapp-ilan") + "-" + suffix;
+
+      const { error: listingUpdateError } = await admin.from("listings")
+        .update({ title, description: title, slug: nextSlug })
+        .eq("id", listing.id);
+      if (listingUpdateError) return json({ error: "İlan başlığı güncellenemedi: " + listingUpdateError.message }, 500);
+
+      const { error: intakeUpdateError } = await admin.from("whatsapp_listing_intakes")
+        .update({ title, updated_at: new Date().toISOString() })
+        .eq("id", intake.id);
+      if (intakeUpdateError) {
+        await admin.from("listings")
+          .update({ title: listing.title, description: listing.description, slug: listing.slug })
+          .eq("id", listing.id);
+        return json({ error: "WhatsApp kayıt başlığı güncellenemedi." }, 500);
+      }
+
+      await admin.from("admin_logs").insert({
+        admin_user_id: user.id, action: "whatsapp_listing_title_updated",
+        target_type: "listing", target_id: listing.id,
+        details: { intake_id: intake.id, previous_title: listing.title, title },
+      });
+
+      const githubToken = Deno.env.get("GITHUB_SEO_TOKEN");
+      if (githubToken) {
+        try {
+          const response = await fetch(
+            "https://api.github.com/repos/cihatkasapoglu/guvenilirparcaci.com/actions/workflows/generate-seo-listings.yml/dispatches",
+            {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + githubToken,
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ ref: "main" }),
+            },
+          );
+          if (!response.ok) console.error("[admin-management] SEO refresh after WhatsApp title edit failed:", response.status, await response.text());
+        } catch (dispatchError) {
+          console.error("[admin-management] SEO refresh after WhatsApp title edit failed:", dispatchError);
+        }
+      }
+
+      return json({ success: true, listingId: listing.id, title });
+    }
+
     if (action === "whatsapp_intake_categories") {
       const { data, error } = await admin.from("categories")
         .select("id,name").eq("is_active", true).order("sort_order").order("name");
