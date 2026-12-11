@@ -22,3 +22,29 @@
 .loading-card,.empty-card{border-radius:16px;box-shadow:0 5px 18px #102b5508}
 @media(min-width:650px){.listing-page{padding:30px 22px}.listing-media{height:185px}.listing-info{padding:14px}}
 @media(max-width:360px){.listing-grid{gap:8px}.listing-media{height:118px}.listing-info{padding:9px}.listing-title{font-size:11.5px}.listing-price{font-size:14px}}
+
+
+/* Premium mobile listing cards and clearer search controls */
+.listing-page{padding-top:25px}
+.page-title .eyebrow{display:inline-flex;padding:7px 9px;border-radius:20px;background:#fff1e4;letter-spacing:1px}
+.page-title h1{font-size:clamp(28px,7vw,34px);font-weight:800;letter-spacing:-.8px}
+.page-title p{font-size:13px;line-height:1.55}
+.listing-search{min-height:58px;border-color:#e8edf4;border-radius:16px;padding:7px;box-shadow:0 7px 22px #102b550c}
+.listing-search input{font-size:14px;padding-left:11px}
+.listing-search button{min-width:72px;min-height:44px;border-radius:12px;box-shadow:0 5px 12px #f5821630}
+.filter-chip{min-height:38px;padding-inline:15px}
+.filter-chip.selected{box-shadow:0 4px 10px #102b5520}
+.filter-row select{min-height:38px;font-weight:700}
+.result-meta{padding:4px 1px}
+.result-meta strong{font-size:13px;color:#26354d}
+.listing-card{border-color:#e9edf4;border-radius:17px;box-shadow:0 7px 22px #102b550c}
+.listing-media{position:relative}
+.listing-info{padding:12px}
+.listing-title{font-size:13px;line-height:1.42;color:#18263d}
+.listing-price{font-size:16px;color:#102b55}
+.listing-sub{font-size:10.5px}
+.listing-badge{border:1px solid #e9edf4;background:#f4f6fa}
+.listing-badge.new{border-color:#ffe1c3;background:#fff3e8}
+.pagination button{min-width:42px;min-height:40px;border-radius:11px}
+@media(min-width:650px){.listing-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}.listing-media{height:195px}.listing-title{font-size:14px}}
+@media(max-width:360px){.listing-page{padding-inline:12px}.listing-media{height:116px}.listing-info{padding:9px}.listing-title{font-size:11.5px}.listing-price{font-size:14px}}
