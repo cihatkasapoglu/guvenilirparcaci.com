@@ -5,7 +5,7 @@
   "description": "Çıkma ve sıfır oto yedek parça ilanları",
   "lang": "tr-TR",
   "start_url": "/app/",
-  "scope": "/app/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f5f7fb",
