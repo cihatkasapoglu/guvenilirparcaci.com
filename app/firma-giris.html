@@ -59,9 +59,11 @@ body{min-height:100svh;padding-bottom:calc(24px + env(safe-area-inset-bottom));b
 </main>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const sb=createClient("https://ugqsazhpfnqiqonhvkcb.supabase.co","sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ");
+const sb=createClient("https://ugqsazhpfnqiqonhvkcb.supabase.co","sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 const form=$("firmLoginForm"), email=$("email"), password=$("password"), button=$("loginButton");
+// Uygulama yeniden açıldığında kayıtlı firma oturumunu kullan.
+(async()=>{try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session?.user?.email_confirmed_at){window.location.replace("/app/firma-panel/");}}catch(error){console.warn("Firma oturumu kontrol edilemedi:",error);}})();
 function status(message,type="error"){const el=$("loginStatus");el.textContent=message;el.className="login-status show "+type;}
 function errorMessage(error){const m=String(error?.message||"").toLowerCase();if(m.includes("invalid login credentials")||m.includes("invalid_credentials")||m.includes("user not found")||m.includes("email or password"))return "E-posta adresi veya şifre hatalı. Bilgilerinizi kontrol edin.";if(m.includes("email not confirmed")||m.includes("email_not_confirmed"))return "E-posta adresiniz henüz doğrulanmamış. Gelen kutunuzu kontrol edin.";if(m.includes("fetch")||m.includes("network")||m.includes("timeout"))return "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.";return "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.";}
 $("showPassword").addEventListener("click",()=>{const visible=password.type==="password";password.type=visible?"text":"password";$("showPassword").textContent=visible?"Gizle":"Göster";$("showPassword").setAttribute("aria-label",visible?"Şifreyi gizle":"Şifreyi göster");});
