@@ -86,7 +86,56 @@
  .wizard-step{display:contents}
  #listingForm .wizard-step[data-wizard-step="2"]{display:block;grid-column:1/-1}
 }
-</style></head>
+</style>
+<style id="seller-panel-mobile-app-refresh">
+@media(max-width:720px){
+  body{background:#f4f6f9!important;padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+  .gp-topbar{display:none!important}
+  .wrap{max-width:none!important;padding:12px 12px 28px!important}
+  .top{align-items:center!important;margin:0 0 14px!important;padding:8px 2px 12px!important;border-bottom:1px solid #e6eaf0}
+  .seller-panel-brand>a{width:174px!important;height:34px!important}
+  .seller-panel-brand .small{font-size:11px!important;margin-top:1px!important}
+  #logout{padding:9px 12px!important;font-size:12px!important}
+  #app>.grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;margin-bottom:14px!important}
+  #app>.grid>.card{min-width:0!important;padding:12px 9px!important;margin:0!important;border:1px solid #e8ebf0!important;border-radius:13px!important;box-shadow:0 3px 12px rgba(16,24,40,.045)!important}
+  #app>.grid .muted{font-size:10px!important;line-height:1.3!important}
+  #app>.grid .stat{font-size:21px!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+  #app>.grid .small{font-size:9px!important;line-height:1.35!important}
+  #app>.tabs{position:fixed!important;z-index:5000!important;left:0!important;right:0!important;bottom:0!important;display:flex!important;flex-wrap:nowrap!important;justify-content:space-around!important;gap:3px!important;margin:0!important;padding:8px 7px calc(8px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.97)!important;border-top:1px solid #e6eaf0!important;box-shadow:0 -5px 22px rgba(16,24,40,.08)!important;backdrop-filter:blur(12px)!important}
+  #app>.tabs>button{flex:1 1 0!important;min-width:0!important;min-height:48px!important;padding:8px 3px!important;border-radius:10px!important;background:transparent!important;color:#667085!important;font-size:10px!important;line-height:1.2!important;white-space:normal!important}
+  #app>.tabs>button.active{background:#fff0f0!important;color:#b42318!important;box-shadow:inset 0 0 0 1px #f3d0d0!important}
+  #app>.card{padding:14px!important;border-radius:14px!important;margin-bottom:12px!important;box-shadow:0 3px 14px rgba(16,24,40,.045)!important}
+  #app h2{font-size:18px!important;line-height:1.3!important}
+  #app .row{gap:8px!important}
+  #app .row>button{min-height:42px!important}
+  #app #listFilters{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;padding:2px 0 8px!important;scrollbar-width:none!important}
+  #app #listFilters::-webkit-scrollbar{display:none!important}
+  #app #listFilters button{flex:0 0 auto!important;padding:9px 11px!important;font-size:11px!important}
+  #listingList .listing{grid-template-columns:minmax(0,1fr)!important;gap:9px!important;padding:13px 0!important}
+  #listingList .listing-main{align-items:flex-start!important}
+  #listingList .actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #listingList .actions button{min-height:40px!important;font-size:12px!important}
+  #tab-editor,#tab-membership,#tab-firm{scroll-margin-top:12px}
+  #listingForm .row{align-items:stretch!important}
+  #listingForm .row>*{min-width:0!important}
+  #listingForm .photo-grid{gap:8px!important}
+  #tab-firm .formgrid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+  #tab-firm .formgrid>.wide{grid-column:auto!important}
+  #tab-firm .photo-grid{grid-template-columns:minmax(0,1fr)!important}
+  #tab-firm .photo-item img{height:130px!important;object-fit:contain!important}
+  #tab-membership .row{align-items:flex-start!important}
+  #tab-membership #bankIban{font-size:13px!important}
+  #tab-membership #copyBankIban{font-size:11px!important;padding:9px!important}
+  #message{font-size:13px!important;line-height:1.45!important}
+  input,select,textarea{font-size:16px!important}
+  button{touch-action:manipulation}
+}
+@media(max-width:380px){
+  #app>.grid .stat{font-size:18px!important}
+  #app>.tabs>button{font-size:9px!important}
+}
+</style>
+</head>
 <body><script id="gp-sitewide-topbar-script">(function(){if(document.querySelector('.gp-topbar'))return;var b=document.createElement('div');b.className='gp-topbar';b.setAttribute('role','complementary');b.setAttribute('aria-label','İletişim ve sosyal medya');b.innerHTML='<div class="gp-topbar-inner"><a class="gp-topbar-support" href="https://wa.me/908505102110" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Destek Hattı 0850 510 21 10"><svg width="18" height="18" viewBox="0 0 24 24" style="width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.5 0 .15 5.35.15 11.93c0 2.1.55 4.15 1.6 5.96L0 24l6.27-1.64a11.9 11.9 0 0 0 5.8 1.48h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.49-8.43ZM12.08 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.72.98.99-3.63-.23-.37a9.87 9.87 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.9-9.9a9.83 9.83 0 0 1 7 2.9 9.83 9.83 0 0 1 2.9 7c0 5.46-4.45 9.87-9.91 9.87Zm5.43-7.4c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.48-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.08 4.49.71.31 1.27.5 1.7.64.71.23 1.36.2 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg><span>WhatsApp Destek Hattı&nbsp; 0850 510 21 10</span></a><div class="gp-topbar-tagline">Türkiye\'nin Güvenilir Parçacıları</div><div class="gp-topbar-social"><a href="https://www.instagram.com/guvenilirparcaci" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg width="14" height="14" viewBox="0 0 24 24" style="width:14px!important;height:14px!important;max-width:14px!important;max-height:14px!important"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2.2A2.8 2.8 0 0 0 4.2 7v10A2.8 2.8 0 0 0 7 19.8h10a2.8 2.8 0 0 0 2.8-2.8V7A2.8 2.8 0 0 0 17 4.2H7Zm5 2.3a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Zm0 2.2a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Zm5.7-3.1a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z"/></svg></a><a href="https://www.facebook.com/guvenilirparcaci" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg width="14" height="14" style="display:block!important;width:14px!important;height:14px!important;max-width:14px!important;max-height:14px!important" viewBox="0 0 24 24"><path d="M13.5 22v-8.7h2.92l.44-3.4H13.5V7.73c0-.98.27-1.65 1.68-1.65H17V3.04C16.68 3 15.58 2.9 14.3 2.9c-2.67 0-4.5 1.63-4.5 4.62V9.9H6.78v3.4H9.8V22h3.7Z"/></svg></a></div></div>';document.body.insertBefore(b,document.body.firstChild)})();</script>
 <div class="wrap">
 <header class="top"><div class="seller-panel-brand"><a href="/" aria-label="Güvenilir Parçacı ana sayfa"><img src="/guvenilir-parcaci.jpg" alt="Güvenilir Parçacı"></a><div class="muted small">Firma yönetim paneli</div></div><button id="logout" class="secondary hidden">Çıkış yap</button></header>
