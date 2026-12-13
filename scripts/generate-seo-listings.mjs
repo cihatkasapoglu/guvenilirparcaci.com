@@ -90,7 +90,7 @@ function makePage(l, firm, category, subcategory, photos, compat, brandIdsByName
   const place = [listingProvince,listingDistrict].filter(Boolean).join(" / ");
   const compatible = compat.length ? compat.map(x => ((x.brand || "")+" "+(x.model || "")).trim()+
     ((x.year_from || x.year_to) ? " ("+[x.year_from,x.year_to].filter(Boolean).join(" - ")+")" : "")).join(", ") : "Belirtilmemiş";
-  const categoryUrl = category && category.slug ? "/marketplace/kategori.html?slug=" + encodeURIComponent(category.slug) : "/marketplace/";
+  const categoryUrl = category && category.slug ? "/kategori/" + encodeURIComponent(category.slug) + "/" : "/marketplace/";
   const partUrl = category && category.slug ? categoryUrl + "&part=" + (l.part_type === "new" ? "new" : "used") : "/marketplace/";
   const crumbs = ['<a href="/">Ana sayfa</a>', '<a href="'+esc(partUrl)+'">'+esc(part)+'</a>'];
   if (category && category.name) crumbs.push('<a href="'+esc(categoryUrl)+'">'+esc(category.name)+'</a>');
@@ -104,16 +104,19 @@ function makePage(l, firm, category, subcategory, photos, compat, brandIdsByName
     if (x.brand && !seenBrands.has(brandKey)) {
       seenBrands.add(brandKey);
       const ids = (brandIdsByName.get(brandKey) || [x.brandId]).filter(Boolean);
-      const brandUrl = categoryUrl + (subcategory ? "&sub="+encodeURIComponent(subcategory.id) : "") + "&brand=" + encodeURIComponent(ids.join(","));
+      const brandSlug = brandSlugsByName.get(brandKey);
+      const brandUrl = brandSlug ? "/marka/" + encodeURIComponent(brandSlug) + "/" : categoryUrl + "&brand=" + encodeURIComponent(ids.join(","));
       crumbs.push('<a href="'+esc(brandUrl)+'">'+esc(x.brand)+'</a>');
+      if (brandSlug) breadcrumbItems.push({name:x.brand,item:SITE+brandUrl});
     }
     const modelKey = brandKey + "|" + String(x.model || "").toLocaleLowerCase("tr-TR");
     if (x.model && !seenModels.has(modelKey)) {
       seenModels.add(modelKey);
       const ids = compat.filter(y => String(y.brand || "").toLocaleLowerCase("tr-TR") === brandKey && String(y.model || "").toLocaleLowerCase("tr-TR") === String(x.model).toLocaleLowerCase("tr-TR")).map(y=>y.vehicleModelId).filter(Boolean);
       const brandIds = (brandIdsByName.get(brandKey) || [x.brandId]).filter(Boolean);
-      const modelUrl = categoryUrl + (subcategory ? "&sub="+encodeURIComponent(subcategory.id) : "") + "&brand=" + encodeURIComponent(brandIds.join(",")) + "&model=" + encodeURIComponent([...new Set(ids)].join(","));
+      const modelUrl = ids.length ? "/model/" + slugify((x.brand||"")+"-"+x.model) + "-" + ids[0] + "/" : categoryUrl + "&brand=" + encodeURIComponent(brandIds.join(","));
       crumbs.push('<a href="'+esc(modelUrl)+'">'+esc(x.model)+'</a>');
+      if (ids.length) breadcrumbItems.push({name:x.model,item:SITE+modelUrl});
     }
   }
   const breadcrumbHtml = crumbs.join(' <span aria-hidden="true">/</span> ');
@@ -246,7 +249,8 @@ const brandMap=new Map(brands.map(x=>[String(x.id),x.name]));
 const modelMap=new Map(models.map(x=>[String(x.id),x]));
 const subcategoryMap=new Map(subcategories.map(x=>[String(x.id),x]));
 const brandIdsByName=new Map();
-for(const b of brands){const k=String(b.name||"").trim().toLocaleLowerCase("tr-TR");if(!brandIdsByName.has(k))brandIdsByName.set(k,[]);brandIdsByName.get(k).push(b.id);}
+const brandSlugsByName=new Map();
+for(const b of brands){const k=String(b.name||"").trim().toLocaleLowerCase("tr-TR");if(!brandIdsByName.has(k))brandIdsByName.set(k,[]);brandIdsByName.get(k).push(b.id);if(b.slug&&!brandSlugsByName.has(k))brandSlugsByName.set(k,b.slug);}
 const imageMap=new Map();
 for(const x of images){if(!x.r2_object_key||x.r2_object_key.startsWith("drafts/"))continue;const id=String(x.listing_id);if(!imageMap.has(id))imageMap.set(id,[]);imageMap.get(id).push(x);}
 const compatMap=new Map();
