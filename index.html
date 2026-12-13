@@ -268,7 +268,8 @@ footer a:hover{color:#b42318}
 #gp-app-install-now{display:flex;flex:1;min-height:48px;align-items:center;justify-content:center;padding:12px 16px;border:0;border-radius:11px;background:#b42318;color:#fff;font-size:14px;font-weight:750;cursor:pointer}
 #gp-app-install-now:hover{background:#912018}
 #gp-app-install-help{padding:11px 13px;border-radius:11px;background:#f8fafc;color:#344054;font-size:13px;line-height:1.5}
-#gp-app-install-ios-guide{display:grid;gap:10px;margin:0 0 16px}\n#gp-app-install-ios-guide[hidden]{display:none}
+#gp-app-install-ios-guide{display:grid;gap:10px;margin:0 0 16px}
+#gp-app-install-ios-guide[hidden]{display:none}
 .gp-ios-step{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #e4e7ec;border-radius:12px;background:#f8fafc;color:#344054}
 .gp-ios-number{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#172033;color:#fff;font-weight:800}
 .gp-ios-copy{flex:1;min-width:0}
@@ -281,11 +282,11 @@ footer a:hover{color:#b42318}
  <section id="gp-app-install-card" role="dialog" aria-modal="true" aria-labelledby="gp-app-install-title">
   <button id="gp-app-install-close" type="button" aria-label="Kapat">×</button>
   <div id="gp-app-install-icon" aria-hidden="true">GP</div>
-  <h2 id="gp-app-install-title">GüvenilirParçacı cebinde!</h2>
-  <p id="gp-app-install-description">Uygulamayı ana ekranına ekle; ilanlara ve firmalara tek dokunuşla ulaş.</p>
+  <h2 id="gp-app-install-title">Uygulamayı ana ekranına ekle</h2>
+  <p id="gp-app-install-description">Bir kez ekle, sonra GüvenilirParçacı’yı doğrudan ana ekranından aç.</p>
   <p id="gp-app-install-help" hidden></p>
   <div id="gp-app-install-ios-guide" hidden>
-   <div class="gp-ios-step"><span class="gp-ios-number">1</span><div class="gp-ios-copy"><strong>Paylaş simgesine dokun</strong><small>Safari araç çubuğundaki kare ve yukarı ok simgesini seç.</small></div><span class="gp-ios-symbol" aria-hidden="true">□↑</span></div>
+   <div class="gp-ios-step"><span class="gp-ios-number">1</span><div class="gp-ios-copy"><strong>Paylaş simgesine dokun</strong><small>Safari veya Chrome araç çubuğundaki Paylaş simgesini seç.</small></div><span class="gp-ios-symbol" aria-hidden="true">□↑</span></div>
    <div class="gp-ios-step"><span class="gp-ios-number">2</span><div class="gp-ios-copy"><strong>“Ana Ekrana Ekle”yi seç</strong><small>Açılan menüde aşağı kaydırıp Ekle'ye dokun.</small></div><span class="gp-ios-symbol" aria-hidden="true">＋</span></div>
   </div>
   <div id="gp-app-install-actions">
@@ -299,19 +300,32 @@ footer a:hover{color:#b42318}
  if(!overlay)return;
  const ua=navigator.userAgent||"";
  const isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const isAndroid=/Android/i.test(ua);
+ const isMobile=isIOS||isAndroid||/Mobile/i.test(ua);
  const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
- if(standalone())return;
+ if(!isMobile||standalone())return;
  const help=document.getElementById("gp-app-install-help");
  const iosGuide=document.getElementById("gp-app-install-ios-guide");
  const installButton=document.getElementById("gp-app-install-now");
- let installPrompt=null,dismissed=false,iosGuideShown=false;
- function show(){if(!dismissed&&!standalone()){overlay.classList.add("gp-visible");overlay.setAttribute("aria-hidden","false");}}
- function close(){dismissed=true;overlay.classList.remove("gp-visible");overlay.setAttribute("aria-hidden","true");}
+ let installPrompt=null,dismissed=false;
+ function show(){
+  if(!dismissed&&!standalone()){
+   overlay.classList.add("gp-visible");
+   overlay.setAttribute("aria-hidden","false");
+  }
+ }
+ function close(){
+  dismissed=true;
+  overlay.classList.remove("gp-visible");
+  overlay.setAttribute("aria-hidden","true");
+ }
  window.addEventListener("beforeinstallprompt",event=>{
+  if(!isMobile)return;
   event.preventDefault();
   installPrompt=event;
-  installButton.textContent="Ana ekrana ekle";
+  iosGuide.hidden=true;
   help.hidden=true;
+  installButton.textContent="Ana ekrana ekle";
   show();
  });
  window.addEventListener("appinstalled",()=>{
@@ -328,23 +342,31 @@ footer a:hover{color:#b42318}
    else installButton.textContent="Tekrar dene";
    return;
   }
-  if(isIOS){
-   close();
-   return;
-  }
-  help.textContent="Bu tarayıcı şu anda yükleme penceresini sunmadı. Sayfayı Chrome’da açıp tekrar deneyebilirsin.";
-  help.hidden=false;
+  close();
  });
  document.getElementById("gp-app-install-close").addEventListener("click",close);
  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
  if(isIOS){
   iosGuide.hidden=false;
-  installButton.textContent="Anladım";
-  help.textContent="iPhone’da Safari veya Chrome, Paylaş menüsünü web sayfasından otomatik açtırmaz. Aşağıdaki iki adımı uygula.";
-  help.hidden=false;
+  installButton.textContent="Tamam";
+  help.hidden=true;
   window.setTimeout(show,700);
  }else{
-  window.setTimeout(()=>{if(installPrompt)show();},700);
+  iosGuide.hidden=true;
+  if(isAndroid){
+   help.textContent="Tek tuşla yükleme penceresi açılmazsa Chrome menüsünü (⋮) açıp “Uygulamayı yükle” veya “Ana ekrana ekle” seçeneğini seç.";
+  }else{
+   help.textContent="Tarayıcı menüsünde “Ana ekrana ekle” veya “Uygulamayı yükle” seçeneğini bul.";
+  }
+  help.hidden=false;
+  installButton.textContent="Tamam";
+  window.setTimeout(()=>{
+   if(installPrompt){
+    help.hidden=true;
+    installButton.textContent="Ana ekrana ekle";
+   }
+   show();
+  },1200);
  }
  if("serviceWorker" in navigator){
   window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}),{once:true});
