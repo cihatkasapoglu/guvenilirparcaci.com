@@ -267,7 +267,7 @@ footer a:hover{color:#b42318}
 #gp-app-install-actions{display:flex;gap:9px;flex-wrap:wrap}
 #gp-app-install-now{display:flex;flex:1;min-height:48px;align-items:center;justify-content:center;padding:12px 16px;border:0;border-radius:11px;background:#b42318;color:#fff;font-size:14px;font-weight:750;cursor:pointer}
 #gp-app-install-now:hover{background:#912018}
-#gp-app-install-help{padding:11px 13px;border-radius:11px;background:#f8fafc;color:#344054;font-size:13px;line-height:1.5}
+#gp-app-install-help{padding:13px 14px;border-radius:12px;background:#f8fafc;color:#344054;font-size:13px;line-height:1.65;white-space:pre-line}
 @media(prefers-reduced-motion:reduce){#gp-app-install-card{animation:none}}
 </style>
 <div id="gp-app-install-overlay" aria-hidden="true">
@@ -292,13 +292,13 @@ footer a:hover{color:#b42318}
  if(standalone())return;
  const help=document.getElementById("gp-app-install-help");
  const installButton=document.getElementById("gp-app-install-now");
- let installPrompt=null,dismissed=false;
+ let installPrompt=null,dismissed=false,iosGuideShown=false;
  function show(){if(!dismissed&&!standalone()){overlay.classList.add("gp-visible");overlay.setAttribute("aria-hidden","false");}}
  function close(){dismissed=true;overlay.classList.remove("gp-visible");overlay.setAttribute("aria-hidden","true");}
  window.addEventListener("beforeinstallprompt",event=>{
   event.preventDefault();
   installPrompt=event;
-  installButton.textContent="Ana ekrana ekle";
+  installButton.textContent="Ana Ekrana Ekle";
   help.hidden=true;
   show();
  });
@@ -317,10 +317,14 @@ footer a:hover{color:#b42318}
    return;
   }
   if(isIOS){
-   help.textContent="iPhone’da ekleme işlemi Safari’nin Paylaş menüsünden yapılır; tarayıcı buna tek tuşla izin vermiyor.";
-   help.hidden=false;
-   installButton.textContent="Uygulamayı aç";
-   installButton.onclick=()=>{window.location.href="/app/";};
+   if(!iosGuideShown){
+    help.textContent="1. Safari’nin altındaki Paylaş simgesine (kare ve yukarı ok) dokun.\n2. Açılan menüde “Ana Ekrana Ekle” seçeneğini seç.\n3. Son olarak sağ üstteki “Ekle”ye dokun.";
+    help.hidden=false;
+    installButton.textContent="Tamam, anladım";
+    iosGuideShown=true;
+   }else{
+    close();
+   }
    return;
   }
   help.textContent="Bu tarayıcı şu anda yükleme penceresini sunmadı. Sayfayı Chrome’da açıp tekrar deneyebilirsin.";
@@ -329,10 +333,8 @@ footer a:hover{color:#b42318}
  document.getElementById("gp-app-install-close").addEventListener("click",close);
  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
  if(isIOS){
-  installButton.textContent="Uygulamayı aç";
-  installButton.addEventListener("click",()=>{window.location.href="/app/";},{once:true});
-  help.textContent="iPhone’da ana ekrana ekleme Safari’nin Paylaş menüsünden yapılır.";
-  help.hidden=false;
+  installButton.textContent="Ana Ekrana Ekle";
+  help.hidden=true;
   window.setTimeout(show,700);
  }else{
   window.setTimeout(()=>{if(installPrompt)show();},700);
