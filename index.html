@@ -332,10 +332,10 @@ footer a:hover{color:#b42318}
    if(!iosGuideShown){
     iosGuideShown=true;
     iosGuide.hidden=false;
-    installButton.textContent="Uygulamayı aç";
+    installButton.textContent="Ana ekrana ekleme adımları";
+    installButton.disabled=true;
     return;
    }
-   window.location.href="/app/";
    return;
   }
   help.textContent="Bu tarayıcı şu anda yükleme penceresini sunmadı. Sayfayı Chrome’da açıp tekrar deneyebilirsin.";
@@ -344,8 +344,8 @@ footer a:hover{color:#b42318}
  document.getElementById("gp-app-install-close").addEventListener("click",close);
  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
  if(isIOS){
-  installButton.textContent="Ana ekrana ekle";
-  help.textContent="Safari, güvenlik nedeniyle Paylaş menüsünü web sayfasından otomatik açtırmaz. Aşağıdaki iki adımı izleyebilirsin.";
+  installButton.textContent="Ana ekrana ekleme adımları";
+  help.textContent="iPhone’da Safari veya Chrome, Paylaş menüsünü web sayfasından otomatik açtırmaz. Aşağıdaki iki adımı uygula.";
   help.hidden=false;
   window.setTimeout(show,700);
  }else{
