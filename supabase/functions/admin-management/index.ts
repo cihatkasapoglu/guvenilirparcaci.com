@@ -417,7 +417,7 @@ Deno.serve(async (req) => {
         .select("id,firm_id,category_id,subcategory_id,part_type,title,description,fuel_type,engine_code,oem_number,price_type,price_try,status")
         .eq("id", listingId).maybeSingle();
       if (listingError || !listing) return json({ error: "İlan bulunamadı." }, 404);
-      if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar düzenlenebilir." }, 409);
+      if (listing.status === "removed") return json({ error: "Kalıcı olarak kaldırılmış ilan düzenlenemez." }, 409);
       const [{ data: compat, error: compatError }, { data: models, error: modelsError }, { data: subcategories, error: subcategoryError }, { data: images, error: imagesError }] = await Promise.all([
         admin.from("listing_vehicle_compatibilities").select("vehicle_model_id,year_from,year_to").eq("listing_id", listingId),
         admin.from("vehicle_models").select("id,name,vehicle_brands(name)").eq("is_active", true).order("name").limit(1500),
@@ -470,7 +470,7 @@ Deno.serve(async (req) => {
         .select("id,firm_id,category_id,subcategory_id,part_type,title,slug,price_type,price_try,status")
         .eq("id", listingId).maybeSingle();
       if (readError || !listing) return json({ error: "İlan bulunamadı." }, 404);
-      if (!["draft", "withdrawn"].includes(listing.status)) return json({ error: "Yalnızca taslak ilanlar düzenlenebilir." }, 409);
+      if (listing.status === "removed") return json({ error: "Kalıcı olarak kaldırılmış ilan düzenlenemez." }, 409);
       const { data: savedId, error: saveError } = await admin.rpc("save_firm_listing", {
         p_firm_id: listing.firm_id,
         p_listing_id: listingId,
