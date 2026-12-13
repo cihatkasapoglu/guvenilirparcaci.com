@@ -10,6 +10,7 @@ const SITE = "https://guvenilirparcaci.com";
 const OUT = path.join(process.cwd(), "ilan");
 // Listing interactions are rendered on the SEO pages; do not use the legacy marketplace viewer.
 // Rebuild all direct firm, brand, model and listing URLs after the routing cleanup.
+// Firma/marka/model sayfalarının ilk HTML çıktısı arama motorları için içerik taşır.
 
 function slugify(v) {
   return String(v || "").toLocaleLowerCase("tr-TR").normalize("NFD")
