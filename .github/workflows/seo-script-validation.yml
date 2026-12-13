@@ -1,0 +1,23 @@
+name: Validate SEO generator
+
+on:
+  pull_request:
+    paths:
+      - "scripts/generate-seo-listings.mjs"
+      - ".github/workflows/seo-script-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: SEO betiğinin sözdizimini doğrula
+        run: node --check scripts/generate-seo-listings.mjs
