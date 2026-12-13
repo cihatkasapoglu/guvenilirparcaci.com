@@ -268,7 +268,7 @@ footer a:hover{color:#b42318}
 #gp-app-install-now{display:flex;flex:1;min-height:48px;align-items:center;justify-content:center;padding:12px 16px;border:0;border-radius:11px;background:#b42318;color:#fff;font-size:14px;font-weight:750;cursor:pointer}
 #gp-app-install-now:hover{background:#912018}
 #gp-app-install-help{padding:11px 13px;border-radius:11px;background:#f8fafc;color:#344054;font-size:13px;line-height:1.5}
-#gp-app-install-ios-guide{display:grid;gap:10px;margin:0 0 16px}
+#gp-app-install-ios-guide{display:grid;gap:10px;margin:0 0 16px}\n#gp-app-install-ios-guide[hidden]{display:none}
 .gp-ios-step{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #e4e7ec;border-radius:12px;background:#f8fafc;color:#344054}
 .gp-ios-number{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#172033;color:#fff;font-weight:800}
 .gp-ios-copy{flex:1;min-width:0}
@@ -329,13 +329,7 @@ footer a:hover{color:#b42318}
    return;
   }
   if(isIOS){
-   if(!iosGuideShown){
-    iosGuideShown=true;
-    iosGuide.hidden=false;
-    installButton.textContent="Ana ekrana ekleme adımları";
-    installButton.disabled=true;
-    return;
-   }
+   close();
    return;
   }
   help.textContent="Bu tarayıcı şu anda yükleme penceresini sunmadı. Sayfayı Chrome’da açıp tekrar deneyebilirsin.";
@@ -344,7 +338,8 @@ footer a:hover{color:#b42318}
  document.getElementById("gp-app-install-close").addEventListener("click",close);
  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
  if(isIOS){
-  installButton.textContent="Ana ekrana ekleme adımları";
+  iosGuide.hidden=false;
+  installButton.textContent="Anladım";
   help.textContent="iPhone’da Safari veya Chrome, Paylaş menüsünü web sayfasından otomatik açtırmaz. Aşağıdaki iki adımı uygula.";
   help.hidden=false;
   window.setTimeout(show,700);
