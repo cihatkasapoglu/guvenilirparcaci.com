@@ -254,6 +254,59 @@ footer a:hover{color:#b42318}
 <section class="section"><div class="banner"><div><h2>Yedek parça satıcısı mısınız?</h2><p>Firmanızı GüvenilirParçacı'ya ekleyin, ürünlerinizi ilan olarak yayınlayın ve Türkiye genelindeki parça arayan müşterilere ulaşın.</p></div><a class="btn" href="/seller-panel/">Firma paneline git →</a></div></section>
 <footer><span>© <span id="year"></span> Güvenilir Parçacı</span><span><a href="/hakkimizda.html">Hakkımızda</a><a href="/iletisim.html">İletişim</a><a href="/uyelik-sozlesmesi.html">Üyelik sözleşmesi</a><a href="/uyelerinin-hak-ve-yukumlulukleri/">Üyelerinin Hak ve Yükümlülükleri</a><a href="/site-kullanimi/">Site kullanımı</a><a href="/kvkk.html">KVKK</a><a href="/gizlilik.html">Gizlilik</a><a href="/cerez-politikasi.html">Çerez Politikası</a><a href="/ilan-kurallari.html">İlan Kuralları</a></span><p class="content-disclaimer">guvenilirparcaci.com’da kullanıcılar tarafından oluşturulan ilan, açıklama, görüş ve diğer içeriklerin doğruluğu, eksiksizliği, güncelliği ve yayımlanmasına ilişkin yasal sorumluluk, yürürlükteki mevzuat çerçevesinde içeriği paylaşan kullanıcıya aittir. Platform, kullanıcılar tarafından sağlanan bilgilerin doğruluğunu veya eksiksizliğini garanti etmez. Bir ilan ya da içerikle ilgili sorularınız ve ürünün güncel durumu hakkında bilgi almak için lütfen doğrudan ilan sahibiyle iletişime geçiniz.</p></footer>
 </div>
+<style id="gp-app-install-modal-style">
+#gp-app-install-overlay{position:fixed;inset:0;z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:18px;background:rgba(16,24,40,.58);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#gp-app-install-overlay.gp-visible{display:flex}
+#gp-app-install-card{position:relative;width:min(100%,430px);padding:25px 22px 20px;background:#fff;border:1px solid #eaecf0;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.24);color:#182230;font-family:Arial,Helvetica,sans-serif;animation:gp-install-in .24s ease-out}
+@keyframes gp-install-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+#gp-app-install-close{position:absolute;right:13px;top:13px;width:34px;height:34px;border:0;border-radius:50%;background:#f2f4f7;color:#475467;font-size:22px;line-height:1;cursor:pointer}
+#gp-app-install-icon{display:grid;place-items:center;width:54px;height:54px;margin-bottom:15px;border-radius:15px;background:#fff1f0;color:#b42318;font-size:27px;font-weight:800}
+#gp-app-install-card h2{margin:0 38px 8px 0;font-size:21px;line-height:1.25;letter-spacing:-.4px}
+#gp-app-install-card p{margin:0 0 17px;color:#667085;font-size:14px;line-height:1.55}
+#gp-app-install-instructions{margin:0 0 18px;padding:12px 14px;border-radius:12px;background:#f8fafc;color:#344054;font-size:13px;line-height:1.55}
+#gp-app-install-actions{display:flex;gap:9px;flex-wrap:wrap}
+#gp-app-install-open{display:flex;flex:1;min-height:46px;align-items:center;justify-content:center;padding:11px 15px;border-radius:11px;background:#b42318;color:#fff;text-decoration:none;font-size:14px;font-weight:750}
+#gp-app-install-later{min-height:46px;padding:11px 15px;border:1px solid #d0d5dd;border-radius:11px;background:#fff;color:#475467;font-size:13px;font-weight:700;cursor:pointer}
+@media(min-width:621px){#gp-app-install-overlay{display:none!important}}
+@media(prefers-reduced-motion:reduce){#gp-app-install-card{animation:none}}
+</style>
+<div id="gp-app-install-overlay" aria-hidden="true">
+ <section id="gp-app-install-card" role="dialog" aria-modal="true" aria-labelledby="gp-app-install-title">
+  <button id="gp-app-install-close" type="button" aria-label="Kapat">×</button>
+  <div id="gp-app-install-icon" aria-hidden="true">GP</div>
+  <h2 id="gp-app-install-title">GüvenilirParçacı cebinde!</h2>
+  <p>Uygulamamızı telefonunun ana ekranına ekle; ilanlara ve firmalara tek dokunuşla ulaş.</p>
+  <div id="gp-app-install-instructions"></div>
+  <div id="gp-app-install-actions">
+   <a id="gp-app-install-open" href="/app/">Uygulamayı aç</a>
+   <button id="gp-app-install-later" type="button">Daha sonra</button>
+  </div>
+ </section>
+</div>
+<script id="gp-app-install-modal-script">
+(function(){
+ const overlay=document.getElementById("gp-app-install-overlay");
+ if(!overlay)return;
+ const ua=navigator.userAgent||"",isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),isAndroid=/Android/i.test(ua);
+ const isMobile=isIOS||isAndroid||window.matchMedia("(max-width: 620px) and (pointer: coarse)").matches;
+ const isStandalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+ if(!isMobile||isStandalone)return;
+ const key="gp-app-install-prompt-dismissed-until";
+ try{if(Number(localStorage.getItem(key)||0)>Date.now())return;}catch(e){}
+ const instructions=document.getElementById("gp-app-install-instructions");
+ if(isIOS){
+  instructions.innerHTML="<strong>iPhone / iPad:</strong> Uygulamayı açtıktan sonra Safari'de <strong>Paylaş</strong> simgesine dokun ve <strong>Ana Ekrana Ekle</strong> seçeneğini seç.";
+ }else{
+  instructions.innerHTML="<strong>Android:</strong> Uygulamayı açtıktan sonra Chrome menüsünden <strong>Uygulamayı yükle</strong> veya <strong>Ana ekrana ekle</strong> seçeneğine dokun.";
+ }
+ let dismissed=false;
+ function close(days){if(dismissed)return;dismissed=true;overlay.classList.remove("gp-visible");overlay.setAttribute("aria-hidden","true");try{localStorage.setItem(key,String(Date.now()+days*86400000));}catch(e){}}
+ document.getElementById("gp-app-install-close").addEventListener("click",()=>close(7));
+ document.getElementById("gp-app-install-later").addEventListener("click",()=>close(7));
+ overlay.addEventListener("click",e=>{if(e.target===overlay)close(7);});
+ window.setTimeout(()=>{if(!dismissed){overlay.classList.add("gp-visible");overlay.setAttribute("aria-hidden","false");}},900);
+})();
+</script>
 <script type="module">
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 const URL="https://ugqsazhpfnqiqonhvkcb.supabase.co",KEY="sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ";const sb=createClient(URL,KEY),$=id=>document.getElementById(id);$("year").textContent=new Date().getFullYear();
