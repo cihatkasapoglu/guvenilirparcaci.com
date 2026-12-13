@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "GüvenilirParçacı",
+  "short_name": "Parçacı",
+  "description": "Çıkma ve sıfır oto yedek parça ilanları",
+  "lang": "tr-TR",
+  "start_url": "/app/?source=install",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f6f8",
+  "theme_color": "#172b58",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
