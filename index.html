@@ -268,6 +268,13 @@ footer a:hover{color:#b42318}
 #gp-app-install-now{display:flex;flex:1;min-height:48px;align-items:center;justify-content:center;padding:12px 16px;border:0;border-radius:11px;background:#b42318;color:#fff;font-size:14px;font-weight:750;cursor:pointer}
 #gp-app-install-now:hover{background:#912018}
 #gp-app-install-help{padding:11px 13px;border-radius:11px;background:#f8fafc;color:#344054;font-size:13px;line-height:1.5}
+#gp-app-install-ios-guide{display:grid;gap:10px;margin:0 0 16px}\n#gp-app-install-ios-guide[hidden]{display:none}
+.gp-ios-step{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #e4e7ec;border-radius:12px;background:#f8fafc;color:#344054}
+.gp-ios-number{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#172033;color:#fff;font-weight:800}
+.gp-ios-copy{flex:1;min-width:0}
+.gp-ios-copy strong{display:block;font-size:13px;margin-bottom:3px}
+.gp-ios-copy small{display:block;color:#667085;font-size:12px;line-height:1.4}
+.gp-ios-symbol{font-size:23px;font-weight:700;color:#172033}
 @media(prefers-reduced-motion:reduce){#gp-app-install-card{animation:none}}
 </style>
 <div id="gp-app-install-overlay" aria-hidden="true">
@@ -277,6 +284,10 @@ footer a:hover{color:#b42318}
   <h2 id="gp-app-install-title">GüvenilirParçacı cebinde!</h2>
   <p id="gp-app-install-description">Uygulamayı ana ekranına ekle; ilanlara ve firmalara tek dokunuşla ulaş.</p>
   <p id="gp-app-install-help" hidden></p>
+  <div id="gp-app-install-ios-guide" hidden>
+   <div class="gp-ios-step"><span class="gp-ios-number">1</span><div class="gp-ios-copy"><strong>Paylaş simgesine dokun</strong><small>Safari araç çubuğundaki kare ve yukarı ok simgesini seç.</small></div><span class="gp-ios-symbol" aria-hidden="true">□↑</span></div>
+   <div class="gp-ios-step"><span class="gp-ios-number">2</span><div class="gp-ios-copy"><strong>“Ana Ekrana Ekle”yi seç</strong><small>Açılan menüde aşağı kaydırıp Ekle'ye dokun.</small></div><span class="gp-ios-symbol" aria-hidden="true">＋</span></div>
+  </div>
   <div id="gp-app-install-actions">
    <button id="gp-app-install-now" type="button">Ana ekrana ekle</button>
   </div>
@@ -291,8 +302,9 @@ footer a:hover{color:#b42318}
  const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
  if(standalone())return;
  const help=document.getElementById("gp-app-install-help");
+ const iosGuide=document.getElementById("gp-app-install-ios-guide");
  const installButton=document.getElementById("gp-app-install-now");
- let installPrompt=null,dismissed=false;
+ let installPrompt=null,dismissed=false,iosGuideShown=false;
  function show(){if(!dismissed&&!standalone()){overlay.classList.add("gp-visible");overlay.setAttribute("aria-hidden","false");}}
  function close(){dismissed=true;overlay.classList.remove("gp-visible");overlay.setAttribute("aria-hidden","true");}
  window.addEventListener("beforeinstallprompt",event=>{
@@ -317,10 +329,7 @@ footer a:hover{color:#b42318}
    return;
   }
   if(isIOS){
-   help.textContent="iPhone’da ekleme işlemi Safari’nin Paylaş menüsünden yapılır; tarayıcı buna tek tuşla izin vermiyor.";
-   help.hidden=false;
-   installButton.textContent="Uygulamayı aç";
-   installButton.onclick=()=>{window.location.href="/app/";};
+   close();
    return;
   }
   help.textContent="Bu tarayıcı şu anda yükleme penceresini sunmadı. Sayfayı Chrome’da açıp tekrar deneyebilirsin.";
@@ -329,9 +338,9 @@ footer a:hover{color:#b42318}
  document.getElementById("gp-app-install-close").addEventListener("click",close);
  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
  if(isIOS){
-  installButton.textContent="Uygulamayı aç";
-  installButton.addEventListener("click",()=>{window.location.href="/app/";},{once:true});
-  help.textContent="iPhone’da ana ekrana ekleme Safari’nin Paylaş menüsünden yapılır.";
+  iosGuide.hidden=false;
+  installButton.textContent="Anladım";
+  help.textContent="iPhone’da Safari veya Chrome, Paylaş menüsünü web sayfasından otomatik açtırmaz. Aşağıdaki iki adımı uygula.";
   help.hidden=false;
   window.setTimeout(show,700);
  }else{
