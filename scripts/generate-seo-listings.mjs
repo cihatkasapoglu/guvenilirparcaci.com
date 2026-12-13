@@ -325,7 +325,7 @@ console.log("Marka sayfaları üretildi: "+brandBlocks.length+"; model sayfalar�
 
 const sitemapPath=path.join(process.cwd(),"sitemap.xml");
 const oldSitemap=await fs.readFile(sitemapPath,"utf8");
-const staticBlocks=[...oldSitemap.matchAll(/<url>[\s\S]*?<\/url>/g)].map(x=>x[0]).filter(x=>!x.includes("/ilan/")&&!x.includes("/marka/")&&!x.includes("/model/")&&![...firmSlugs].some(slug=>x.includes("https://guvenilirparcaci.com/"+slug+"/")));
+const staticBlocks=[...oldSitemap.matchAll(/<url>[\s\S]*?<\/url>/g)].map(x=>x[0]).filter(block=>{const match=block.match(/<loc>([^<]+)<\/loc>/);if(!match)return false;const url=new URL(match[1]);const pathname=url.pathname;const parts=pathname.split("/").filter(Boolean);if(pathname.startsWith("/ilan/")||pathname.startsWith("/marka/")||pathname.startsWith("/model/"))return false;if(parts.length===1&&!["marketplace","kategoriler","markalar"].includes(parts[0])&&!parts[0].endsWith(".html"))return false;return ![...firmSlugs].some(slug=>pathname==="/"+slug+"/");});
 const dynamicBlocks=[];
 for(const l of listings){
   if(!l.listing_number||!l.title)continue;
