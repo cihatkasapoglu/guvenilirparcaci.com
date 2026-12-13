@@ -28,4 +28,4 @@ jobs:
         run: node scripts/generate-seo-listings.mjs
       - name: Sitemap çıktısını doğrula
         run: |
-          node --input-type=module -e 'import fs from "node:fs"; const xml=fs.readFileSync("sitemap.xml","utf8"); if(!xml.startsWith("<?xml") || !xml.includes("<urlset")) process.exit(1); const urls=[...xml.matchAll(/<loc>(.*?)<\\/loc>/g)]; if(!urls.length) process.exit(1); console.log("Sitemap URL sayısı:", urls.length);'
+          node --input-type=module -e 'import fs from "node:fs"; const xml=fs.readFileSync("sitemap.xml","utf8"); if(!xml.startsWith("<?xml") || !xml.includes("<urlset")) process.exit(1); const count=xml.split("<loc>").length-1; if(count<1) process.exit(1); console.log("Sitemap URL sayısı:", count);'
