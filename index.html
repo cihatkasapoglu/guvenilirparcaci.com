@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f6f8"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="preconnect" href="https://esm.sh" crossorigin><link rel="dns-prefetch" href="https://esm.sh"><title>Oto Çıkma ve Sıfır Yedek Parça İlanları | GüvenilirParçacı</title><meta name="description" content="Türkiye genelinde oto çıkma ve sıfır yedek parça ilanlarını keşfedin. Motor, şanzıman, kaporta ve binlerce yedek parça ilanını inceleyin, satıcılarla doğrudan iletişime geçin."><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:site_name" content="GüvenilirParçacı"><meta property="og:title" content="Oto Çıkma ve Sıfır Yedek Parça İlanları | GüvenilirParçacı"><meta property="og:description" content="Türkiye genelinde oto çıkma ve sıfır yedek parça ilanlarını keşfedin. Motor, şanzıman, kaporta ve binlerce yedek parça ilanını inceleyin, satıcılarla doğrudan iletişime geçin."><meta property="og:url" content="https://guvenilirparcaci.com/"><link rel="canonical" href="https://guvenilirparcaci.com/"><style>*{box-sizing:border-box}
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f6f8"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="preconnect" href="https://esm.sh" crossorigin><link rel="dns-prefetch" href="https://esm.sh"><title>Oto Çıkma ve Sıfır Yedek Parça İlanları | GüvenilirParçacı</title><meta name="description" content="Türkiye genelinde oto çıkma ve sıfır yedek parça ilanlarını keşfedin. Motor, şanzıman, kaporta ve binlerce yedek parça ilanını inceleyin, satıcılarla doğrudan iletişime geçin."><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:site_name" content="GüvenilirParçacı"><meta property="og:title" content="Oto Çıkma ve Sıfır Yedek Parça İlanları | GüvenilirParçacı"><meta property="og:description" content="Türkiye genelinde oto çıkma ve sıfır yedek parça ilanlarını keşfedin. Motor, şanzıman, kaporta ve binlerce yedek parça ilanını inceleyin, satıcılarla doğrudan iletişime geçin."><meta property="og:url" content="https://guvenilirparcaci.com/"><link rel="canonical" href="https://guvenilirparcaci.com/"><link rel="manifest" href="/site.webmanifest"><style>*{box-sizing:border-box}
 :root{color-scheme:light}
 body{margin:0;background:#f5f6f8;color:#182230;font-family:Arial,system-ui,sans-serif}
 a{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
@@ -275,11 +275,10 @@ footer a:hover{color:#b42318}
   <button id="gp-app-install-close" type="button" aria-label="Kapat">×</button>
   <div id="gp-app-install-icon" aria-hidden="true">GP</div>
   <h2 id="gp-app-install-title">GüvenilirParçacı cebinde!</h2>
-  <p>Uygulamamızı telefonunun ana ekranına ekle; ilanlara ve firmalara tek dokunuşla ulaş.</p>
-  <div id="gp-app-install-instructions"></div>
+  <p id="gp-app-install-description">Uygulamayı ana ekranına ekle; ilanlara ve firmalara tek dokunuşla ulaş.</p>
+  <p id="gp-app-install-help" hidden></p>
   <div id="gp-app-install-actions">
-   <a id="gp-app-install-open" href="/app/">Uygulamayı aç</a>
-   <button id="gp-app-install-later" type="button">Daha sonra</button>
+   <button id="gp-app-install-now" type="button">Ana ekrana ekle</button>
   </div>
  </section>
 </div>
@@ -287,22 +286,60 @@ footer a:hover{color:#b42318}
 (function(){
  const overlay=document.getElementById("gp-app-install-overlay");
  if(!overlay)return;
- const ua=navigator.userAgent||"",isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),isAndroid=/Android/i.test(ua);
- const isMobile=isIOS||isAndroid||window.matchMedia("(max-width: 620px)").matches;
- const isStandalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
- if(!isMobile||isStandalone)return;
- const instructions=document.getElementById("gp-app-install-instructions");
- if(isIOS){
-  instructions.innerHTML="<strong>iPhone / iPad:</strong> Safari'de <strong>Paylaş</strong> simgesine dokun ve <strong>Ana Ekrana Ekle</strong> seçeneğini seç.";
- }else{
-  instructions.innerHTML="<strong>Android:</strong> Chrome menüsünden <strong>Uygulamayı yükle</strong> veya <strong>Ana ekrana ekle</strong> seçeneğine dokun.";
- }
- let dismissed=false;
- function close(){if(dismissed)return;dismissed=true;overlay.classList.remove("gp-visible");overlay.setAttribute("aria-hidden","true");}
+ const ua=navigator.userAgent||"";
+ const isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+ if(standalone())return;
+ const help=document.getElementById("gp-app-install-help");
+ const installButton=document.getElementById("gp-app-install-now");
+ let installPrompt=null,dismissed=false;
+ function show(){if(!dismissed&&!standalone()){overlay.classList.add("gp-visible");overlay.setAttribute("aria-hidden","false");}}
+ function close(){dismissed=true;overlay.classList.remove("gp-visible");overlay.setAttribute("aria-hidden","true");}
+ window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();
+  installPrompt=event;
+  installButton.textContent="Ana ekrana ekle";
+  help.hidden=true;
+  show();
+ });
+ window.addEventListener("appinstalled",()=>{
+  installPrompt=null;
+  close();
+ });
+ installButton.addEventListener("click",async()=>{
+  if(installPrompt){
+   const promptEvent=installPrompt;
+   installPrompt=null;
+   await promptEvent.prompt();
+   const choice=await promptEvent.userChoice;
+   if(choice&&choice.outcome==="accepted")close();
+   else installButton.textContent="Tekrar dene";
+   return;
+  }
+  if(isIOS){
+   help.textContent="iPhone’da ekleme işlemi Safari’nin Paylaş menüsünden yapılır; tarayıcı buna tek tuşla izin vermiyor.";
+   help.hidden=false;
+   installButton.textContent="Uygulamayı aç";
+   installButton.onclick=()=>{window.location.href="/app/";};
+   return;
+  }
+  help.textContent="Bu tarayıcı şu anda yükleme penceresini sunmadı. Sayfayı Chrome’da açıp tekrar deneyebilirsin.";
+  help.hidden=false;
+ });
  document.getElementById("gp-app-install-close").addEventListener("click",close);
- document.getElementById("gp-app-install-later").addEventListener("click",close);
- overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
- window.setTimeout(()=>{if(!dismissed){overlay.classList.add("gp-visible");overlay.setAttribute("aria-hidden","false");}},700);
+ overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+ if(isIOS){
+  installButton.textContent="Uygulamayı aç";
+  installButton.addEventListener("click",()=>{window.location.href="/app/";},{once:true});
+  help.textContent="iPhone’da ana ekrana ekleme Safari’nin Paylaş menüsünden yapılır.";
+  help.hidden=false;
+  window.setTimeout(show,700);
+ }else{
+  window.setTimeout(()=>{if(installPrompt)show();},700);
+ }
+ if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}),{once:true});
+ }
 })();
 </script>
 <script type="module">
