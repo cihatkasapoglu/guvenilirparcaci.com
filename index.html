@@ -288,23 +288,21 @@ footer a:hover{color:#b42318}
  const overlay=document.getElementById("gp-app-install-overlay");
  if(!overlay)return;
  const ua=navigator.userAgent||"",isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),isAndroid=/Android/i.test(ua);
- const isMobile=isIOS||isAndroid||window.matchMedia("(max-width: 620px) and (pointer: coarse)").matches;
+ const isMobile=isIOS||isAndroid||window.matchMedia("(max-width: 620px)").matches;
  const isStandalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
  if(!isMobile||isStandalone)return;
- const key="gp-app-install-prompt-dismissed-until";
- try{if(Number(localStorage.getItem(key)||0)>Date.now())return;}catch(e){}
  const instructions=document.getElementById("gp-app-install-instructions");
  if(isIOS){
-  instructions.innerHTML="<strong>iPhone / iPad:</strong> Uygulamayı açtıktan sonra Safari'de <strong>Paylaş</strong> simgesine dokun ve <strong>Ana Ekrana Ekle</strong> seçeneğini seç.";
+  instructions.innerHTML="<strong>iPhone / iPad:</strong> Safari'de <strong>Paylaş</strong> simgesine dokun ve <strong>Ana Ekrana Ekle</strong> seçeneğini seç.";
  }else{
-  instructions.innerHTML="<strong>Android:</strong> Uygulamayı açtıktan sonra Chrome menüsünden <strong>Uygulamayı yükle</strong> veya <strong>Ana ekrana ekle</strong> seçeneğine dokun.";
+  instructions.innerHTML="<strong>Android:</strong> Chrome menüsünden <strong>Uygulamayı yükle</strong> veya <strong>Ana ekrana ekle</strong> seçeneğine dokun.";
  }
  let dismissed=false;
- function close(days){if(dismissed)return;dismissed=true;overlay.classList.remove("gp-visible");overlay.setAttribute("aria-hidden","true");try{localStorage.setItem(key,String(Date.now()+days*86400000));}catch(e){}}
- document.getElementById("gp-app-install-close").addEventListener("click",()=>close(7));
- document.getElementById("gp-app-install-later").addEventListener("click",()=>close(7));
- overlay.addEventListener("click",e=>{if(e.target===overlay)close(7);});
- window.setTimeout(()=>{if(!dismissed){overlay.classList.add("gp-visible");overlay.setAttribute("aria-hidden","false");}},900);
+ function close(){if(dismissed)return;dismissed=true;overlay.classList.remove("gp-visible");overlay.setAttribute("aria-hidden","true");}
+ document.getElementById("gp-app-install-close").addEventListener("click",close);
+ document.getElementById("gp-app-install-later").addEventListener("click",close);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+ window.setTimeout(()=>{if(!dismissed){overlay.classList.add("gp-visible");overlay.setAttribute("aria-hidden","false");}},700);
 })();
 </script>
 <script type="module">
