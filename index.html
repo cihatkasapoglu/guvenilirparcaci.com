@@ -301,7 +301,7 @@ footer a:hover{color:#b42318}
  const ua=navigator.userAgent||"";
  const isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
  const isAndroid=/Android/i.test(ua);
- const isMobile=window.matchMedia("(max-width: 900px)").matches||navigator.maxTouchPoints>0;
+ const isMobile=isIOS||isAndroid||/Mobile/i.test(ua);
  const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
  if(!isMobile||standalone())return;
  const help=document.getElementById("gp-app-install-help");
@@ -349,8 +349,7 @@ footer a:hover{color:#b42318}
  if(isIOS){
   iosGuide.hidden=false;
   installButton.textContent="Tamam";
-  help.textContent="iPhone’da Safari veya Chrome’da Paylaş simgesine dokun. Açılan menüden “Ana Ekrana Ekle”yi seç.";
-  help.hidden=false;
+  help.hidden=true;
   window.setTimeout(show,700);
  }else{
   iosGuide.hidden=true;
