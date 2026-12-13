@@ -344,6 +344,12 @@ for (const firm of firms) {
 console.log("Firma mağaza sayfaları üretildi: "+storeBlocks.length);
 
 const activeBrandRows = brands.filter(x=>x.is_active!==false && x.slug);
+const activeBrandIdsBySlug = new Map();
+for (const brand of activeBrandRows) {
+  const slug=String(brand.slug);
+  if(!activeBrandIdsBySlug.has(slug))activeBrandIdsBySlug.set(slug,new Set());
+  activeBrandIdsBySlug.get(slug).add(String(brand.id));
+}
 const activeBrands = [...new Map(activeBrandRows.map(x=>[String(x.slug),x])).values()];
 const activeBrandIds = new Set(activeBrandRows.map(x=>String(x.id)));
 const activeModels = models.filter(x=>x.is_active!==false && activeBrandIds.has(String(x.brand_id)));
@@ -363,7 +369,16 @@ for (const [rootName,items,markerName,slugOf,makePage,blocks,kind] of [
   }
   for (const item of items) {
     const slug = slugOf(item);
-    const relatedRows = kind==="marka" ? rowsFromIds(brandListingIds.get(String(item.id))) : rowsFromIds(modelListingIds.get(String(item.id)));
+    let relatedRows;
+    if(kind==="marka") {
+      const relatedListingIds=new Set();
+      for(const brandId of activeBrandIdsBySlug.get(String(item.slug))||[]) {
+        for(const listingId of brandListingIds.get(String(brandId))||[]) relatedListingIds.add(listingId);
+      }
+      relatedRows=rowsFromIds(relatedListingIds);
+    } else {
+      relatedRows=rowsFromIds(modelListingIds.get(String(item.id)));
+    }
     const indexable = relatedRows.length >= 3;
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Geçersiz "+kind+" adresi: "+slug);
     const folder = path.join(root,slug);
