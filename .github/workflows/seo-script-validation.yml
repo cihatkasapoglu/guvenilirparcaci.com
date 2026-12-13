@@ -1,0 +1,31 @@
+name: Validate SEO generator
+
+on:
+  pull_request:
+    paths:
+      - "scripts/generate-seo-listings.mjs"
+      - ".github/workflows/seo-script-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: SEO betiğinin sözdizimini doğrula
+        run: node --check scripts/generate-seo-listings.mjs
+      - name: Sayfaları test ortamında üret
+        env:
+          SUPABASE_URL: https://ugqsazhpfnqiqonhvkcb.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_pfYeKe4n7HqXZBsuzb-1bA_4GFBwWlJ
+        run: node scripts/generate-seo-listings.mjs
+      - name: Sitemap çıktısını doğrula
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const xml=fs.readFileSync("sitemap.xml","utf8"); if(!xml.startsWith("<?xml") || !xml.includes("<urlset")) process.exit(1); const urls=[...xml.matchAll(/<loc>(.*?)<\\/loc>/g)]; if(!urls.length) process.exit(1); console.log("Sitemap URL sayısı:", urls.length);'
