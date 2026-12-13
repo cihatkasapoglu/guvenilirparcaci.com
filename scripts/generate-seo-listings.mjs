@@ -290,7 +290,7 @@ for(const x of compatRows){const id=String(x.listing_id);const model=modelMap.ge
 const activeListingIds = new Set(listings.map(x=>String(x.id)));
 const brandListingIds = new Map(), modelListingIds = new Map();
 for (const row of compatRows) {
-  const listingId=String(row.listing_id), modelId=String(row.vehicle_model_id), model=models.find(x=>String(x.id)===modelId);
+  const listingId=String(row.listing_id), modelId=String(row.vehicle_model_id), model=modelMap.get(modelId);
   if(!activeListingIds.has(listingId)||!model)continue;
   if(!modelListingIds.has(modelId))modelListingIds.set(modelId,new Set());
   modelListingIds.get(modelId).add(listingId);
@@ -363,7 +363,7 @@ for (const [rootName,items,markerName,slugOf,makePage,blocks,kind] of [
   for (const item of items) {
     const slug = slugOf(item);
     const relatedRows = kind==="marka" ? rowsFromIds(brandListingIds.get(String(item.id))) : rowsFromIds(modelListingIds.get(String(item.id)));
-    const indexable = relatedRows.length >= 2;
+    const indexable = relatedRows.length >= 3;
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Geçersiz "+kind+" adresi: "+slug);
     const folder = path.join(root,slug);
     let exists = false;
