@@ -3,6 +3,8 @@ name: Generate SEO listing pages
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "scripts/generate-seo-listings.mjs"
   schedule:
