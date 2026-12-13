@@ -98,6 +98,7 @@ function makePage(l, firm, category, subcategory, photos, compat, brandIdsByName
     const subUrl = categoryUrl + "&sub=" + encodeURIComponent(subcategory.id);
     crumbs.push('<a href="'+esc(subUrl)+'">'+esc(subcategory.name)+'</a>');
   }
+  const breadcrumbItems = [{name:"Ana sayfa",item:SITE+"/"},{name:part,item:SITE+partUrl}];
   const seenBrands = new Set(), seenModels = new Set();
   for (const x of compat) {
     const brandKey = String(x.brand || "").toLocaleLowerCase("tr-TR");
@@ -120,7 +121,6 @@ function makePage(l, firm, category, subcategory, photos, compat, brandIdsByName
     }
   }
   const breadcrumbHtml = crumbs.join(' <span aria-hidden="true">/</span> ');
-  const breadcrumbItems = [{name:"Ana sayfa",item:SITE+"/"},{name:part,item:SITE+partUrl}];
   if (category && category.name) breadcrumbItems.push({name:category.name,item:SITE+categoryUrl});
   if (subcategory && subcategory.name) breadcrumbItems.push({name:subcategory.name,item:SITE+categoryUrl+"&sub="+encodeURIComponent(subcategory.id)});
   const breadcrumbSchema = {"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:breadcrumbItems.map((x,i)=>({"@type":"ListItem",position:i+1,name:x.name,item:x.item}))};
