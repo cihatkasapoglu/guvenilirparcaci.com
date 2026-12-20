@@ -198,6 +198,9 @@ const [listings,images,compatRows,firms,categories,subcategories,models,brands] 
   table("vehicle_brands",{select:"id,name,slug,is_active"})
 ]);
 const firmMap=new Map(firms.map(x=>[String(x.id),x]));
+// Static listing pages must only be generated for firms currently present in the public active-firm directory.
+const publiclyVisibleFirmIds = new Set(firms.map(x=>String(x.id)));
+const publiclyVisibleListings = listings.filter(x=>publiclyVisibleFirmIds.has(String(x.firm_id)));
 const storeTemplate = await fs.readFile(path.join(process.cwd(),"marketplace","firma.html"),"utf8");
 const brandTemplate = await fs.readFile(path.join(process.cwd(),"marketplace","marka.html"),"utf8");
 const modelTemplate = await fs.readFile(path.join(process.cwd(),"marketplace","model.html"),"utf8");
@@ -229,7 +232,7 @@ function makeFirmPage(firm) {
   const description = (String(firm.name || "Yedek parça firması") + " firmasının " + (place ? place + " " : "") + "sıfır ve çıkma yedek parça ilanlarını, telefon ve WhatsApp iletişim bilgilerini inceleyin.").slice(0,155);
   const canonical = SITE + "/" + slug + "/";
   const logo = publicImage(firm.logo_object_key);
-  const firmListings = listings.filter(x => String(x.firm_id) === String(firm.id));
+  const firmListings = publiclyVisibleListings.filter(x => String(x.firm_id) === String(firm.id));
   const phone = String(firm.phone || "").replace(/\D/g,"");
   const wa = waNumber(firm.whatsapp || firm.phone);
   const schema = {"@context":"https://schema.org","@type":"AutoPartsStore","name":firm.name,"description":String(firm.description||description),"url":canonical,
@@ -288,7 +291,7 @@ const imageMap=new Map();
 for(const x of images){if(!x.r2_object_key||x.r2_object_key.startsWith("drafts/"))continue;const id=String(x.listing_id);if(!imageMap.has(id))imageMap.set(id,[]);imageMap.get(id).push(x);}
 const compatMap=new Map();
 for(const x of compatRows){const id=String(x.listing_id);const model=modelMap.get(String(x.vehicle_model_id));if(!compatMap.has(id))compatMap.set(id,[]);compatMap.get(id).push({...x,vehicleModelId:x.vehicle_model_id,brandId:model?.brand_id||null,model:model?.name||"",brand:model?brandMap.get(String(model.brand_id))||"":""});}
-const activeListingIds = new Set(listings.map(x=>String(x.id)));
+const activeListingIds = new Set(publiclyVisibleListings.map(x=>String(x.id)));
 const brandListingIds = new Map(), modelListingIds = new Map();
 for (const row of compatRows) {
   const listingId=String(row.listing_id), modelId=String(row.vehicle_model_id), model=modelMap.get(modelId);
@@ -299,7 +302,7 @@ for (const row of compatRows) {
   if(!brandListingIds.has(brandId))brandListingIds.set(brandId,new Set());
   brandListingIds.get(brandId).add(listingId);
 }
-const listingById=new Map(listings.map(x=>[String(x.id),x]));
+const listingById=new Map(publiclyVisibleListings.map(x=>[String(x.id),x]));
 const rowsFromIds=set=>[...(set||[])].map(id=>listingById.get(id)).filter(Boolean);
 
 await fs.mkdir(OUT,{recursive:true});
@@ -401,7 +404,7 @@ const sitemapPath=path.join(process.cwd(),"sitemap.xml");
 const oldSitemap=await fs.readFile(sitemapPath,"utf8");
 const staticBlocks=[...oldSitemap.matchAll(/<url>[\s\S]*?<\/url>/g)].map(x=>x[0]).filter(block=>{const match=block.match(/<loc>([^<]+)<\/loc>/);if(!match)return false;const url=new URL(match[1]);const pathname=url.pathname;const parts=pathname.split("/").filter(Boolean);if(pathname.startsWith("/ilan/")||pathname.startsWith("/marka/")||pathname.startsWith("/model/"))return false;if(parts.length===1&&!["marketplace","kategoriler","markalar"].includes(parts[0])&&!parts[0].endsWith(".html"))return false;return ![...firmSlugs].some(slug=>pathname==="/"+slug+"/");});
 const dynamicBlocks=[];
-for(const l of listings){
+for(const l of publiclyVisibleListings){
   if(!l.listing_number||!l.title)continue;
   const slug=slugify(l.title)+"-"+l.listing_number;
   const folder=path.join(OUT,slug);
