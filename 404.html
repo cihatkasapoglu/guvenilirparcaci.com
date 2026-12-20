@@ -22,7 +22,7 @@
     return;
   }
   // Any listing URL ending in a 7-12 digit listing number can open the app detail page.
-  var numberMatch=path.match(/(\\d{7,12})\\/?$/);
+  var numberMatch=path.match(/(\d{7,12})\/?$/);
   if(numberMatch){
     location.replace("/app/ilan.html?no="+encodeURIComponent(numberMatch[1]));
     return;
