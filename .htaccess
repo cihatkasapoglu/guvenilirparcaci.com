@@ -3,7 +3,11 @@
 RewriteEngine On
 RewriteBase /
 
-# Serve real files and directories first, including generated /ilan/<slug>/ pages.
+# Listing detail routes: use the dynamic detail application when no static SEO page exists.
+RewriteCond %{REQUEST_FILENAME}/index.html !-f
+RewriteRule ^ilan/[^/]+/?$ app/ilan.html [L,QSA]
+
+# Serve existing files and directories.
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
