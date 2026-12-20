@@ -6,9 +6,15 @@ const money=(v,t)=>t==="ask"||v==null?"Fiyat sorunuz":new Intl.NumberFormat("tr-
 const imageUrl=k=>k&&/^(firms|listings)\//.test(k)?db.storage.from("site-images").getPublicUrl(k).data.publicUrl:"";
 const params=new URLSearchParams(location.search),number=params.get("no");
 function error(message){$("detailContent").className="detail-error";$("detailContent").textContent=message;}
+async function withTimeout(task,ms){
+ let timer;
+ try {
+  return await Promise.race([task,new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error("İlan bilgileri 15 saniye içinde alınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.")),ms);})]);
+ } finally { window.clearTimeout(timer); }
+}
 async function load(){
  if(!number||!/^\d{1,12}$/.test(number)){error("İlan numarası geçersiz.");return;}
- const {data:listing,error:listingError}=await db.from("listings").select("id,title,description,price_try,price_type,part_type,province,district,firm_id,listing_number,engine_code,fuel_type,oem_number,published_at,category_id").eq("listing_number",number).eq("status","published").gt("expires_at",new Date().toISOString()).maybeSingle();
+ const {data:listing,error:listingError}=await withTimeout(db.from("listings").select("id,title,description,price_try,price_type,part_type,province,district,firm_id,listing_number,engine_code,fuel_type,oem_number,published_at,category_id").eq("listing_number",number).eq("status","published").gt("expires_at",new Date().toISOString()).maybeSingle(),15000);
  if(listingError)throw listingError;if(!listing){error("Bu ilan artık yayında değil veya bulunamadı.");return;}
  const [photosResult,firmResult,categoryResult]=await Promise.all([
   db.from("listing_images").select("r2_object_key,display_order").eq("listing_id",listing.id).order("display_order"),
