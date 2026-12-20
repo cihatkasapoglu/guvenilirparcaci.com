@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+// Web ilan detay sayfalarını yeniden üret: Cihat Hyundai dahil tüm yayındaki ilanlar.
 // Yeniden yayın tetiklemesi: Supabase ilanlarını her çalışmada güncel SEO sayfalarına dönüştür.
 // Topbar düzeltmesi: mevcut ilan sayfalarını yeniden üretmek için tetikleme.
 // Yeniden oluşturma tetiklemesi: 1000045 ilanı dahil yayındaki ilan sayfalarını üret.
