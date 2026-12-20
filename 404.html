@@ -23,7 +23,7 @@
   }
   var seo=path.match(/^\/ilan\/(.+-\d{7,12})\/?$/);
   if(seo){
-    var match=seo[1].match(/^(.*)-(\\d{7,12})$/);
+    var match=seo[1].match(/^(.*)-(\d{7,12})$/);
     if(match){
       location.replace("/app/ilan.html?no="+encodeURIComponent(match[2])+"&slug="+encodeURIComponent(match[1]));
       return;
