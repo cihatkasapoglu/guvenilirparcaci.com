@@ -4,7 +4,7 @@ const db=createClient(URL,KEY),$=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(v,t)=>t==="ask"||v==null?"Fiyat sorunuz":new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(v);
 const imageUrl=k=>k&&/^(firms|listings)\//.test(k)?db.storage.from("site-images").getPublicUrl(k).data.publicUrl:"";
-const params=new URLSearchParams(location.search),number=params.get("no")||location.pathname.match(/-(\d{7,12})\/?$/)?.[1]||null;
+const params=new URLSearchParams(location.search),number=params.get("no")||location.pathname.match(/-(\d{7,12})\/?$/)?.[1]||null;const requestedSlug=params.get("slug");if(number&&requestedSlug)history.replaceState(null,"","/ilan/"+requestedSlug+"-"+number+"/");
 function error(message){$("detailContent").className="detail-error";$("detailContent").textContent=message;}
 async function withTimeout(task,ms){
  let timer;
