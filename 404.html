@@ -10,16 +10,6 @@
     document.title="İlan bulunamadı | Güvenilir Parçacı";
     document.body.innerHTML='<main style="font:16px Arial,sans-serif;max-width:520px;margin:10vh auto;padding:24px"><h1>İlan şu anda açılamıyor</h1><p>İlan bağlantısı geçersiz veya ilan artık yayında değil.</p><a href="/marketplace/">Tüm ilanlara dön</a></main>';
   }
-  function loadDynamicDetail(){
-    return fetch("/app/ilan.html",{cache:"no-store"}).then(function(r){
-      if(!r.ok)throw new Error("detail-shell-unavailable");
-      return r.text();
-    }).then(function(html){
-      document.open();
-      document.write(html);
-      document.close();
-    }).catch(showNotFound);
-  }
   if(legacy){
     var legacySlug=legacy[1].replace(/\/$/,"");
     function slugify(v){return String(v||"").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ö/g,"o").replace(/ç/g,"c").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100).replace(/-+$/g,"");}
@@ -33,16 +23,11 @@
   }
   var seo=path.match(/^\/ilan\/(.+-\d{7,12})\/?$/);
   if(seo){
-    var page="/ilan/"+seo[1]+"/index.html";
-    fetch(page,{cache:"no-store"}).then(function(r){
-      if(!r.ok)throw new Error("static-page-not-found");
-      return r.text();
-    }).then(function(html){
-      document.open();
-      document.write(html);
-      document.close();
-    }).catch(loadDynamicDetail);
-    return;
+    var match=seo[1].match(/^(.*)-(\\d{7,12})$/);
+    if(match){
+      location.replace("/app/ilan.html?no="+encodeURIComponent(match[2])+"&slug="+encodeURIComponent(match[1]));
+      return;
+    }
   }
   document.title="Sayfa bulunamadı | Güvenilir Parçacı";
   document.body.innerHTML='<main style="font:16px Arial,sans-serif;max-width:520px;margin:10vh auto;padding:24px"><h1>Sayfa bulunamadı</h1><p>Aradığınız sayfa bulunamadı veya adres değişmiş olabilir.</p><a href="/">Ana sayfaya dön</a></main>';
