@@ -3,9 +3,10 @@
 RewriteEngine On
 RewriteBase /
 
-# Listing detail routes: use the dynamic detail application when no static SEO page exists.
+# Keep generated static SEO pages. Route every other numbered listing URL
+# directly to the dynamic detail page and pass the listing number explicitly.
 RewriteCond %{REQUEST_FILENAME}/index.html !-f
-RewriteRule ^ilan/[^/]+/?$ app/ilan.html [L,QSA]
+RewriteRule ^ilan/[^/]+-([0-9]{7,12})/?$ app/ilan.html?no=$1 [L,QSA]
 
 # Serve existing files and directories.
 RewriteCond %{REQUEST_FILENAME} -f [OR]
